@@ -150,7 +150,7 @@ export default function App() {
   ]
 
   return (
-    <div id="top" className="relative min-h-screen overflow-x-hidden bg-ivory pb-20 text-espresso md:pb-0">
+    <div id="top" className="relative min-h-screen overflow-x-clip bg-ivory pb-20 text-espresso md:pb-0">
       <ScrollProgressRail />
       <Navbar bagCount={bagCount} onOpenBag={() => setBagOpen(true)} />
 

@@ -104,7 +104,7 @@ export default function ScrollDropJourney() {
         />
 
         <div className="relative mx-auto flex h-full w-full max-w-6xl flex-col items-center justify-center">
-          {/* Desktop copy positioned opposite the gliding saree */}
+          {/* Desktop copy positioned cleanly opposite the gliding saree */}
           <div
             className="pointer-events-none relative z-10 hidden w-full md:flex"
             style={{
@@ -113,8 +113,8 @@ export default function ScrollDropJourney() {
             }}
           >
             <div
-              className={`max-w-sm rounded-3xl border border-zari/25 bg-ivory-pure/90 p-6 shadow-xl shadow-espresso/8 backdrop-blur-md transition-all duration-500 ${
-                activeStage === 2 ? 'mt-[46vh] max-w-md text-center' : ''
+              className={`max-w-sm rounded-3xl border border-zari/25 bg-ivory-pure/92 p-6 shadow-xl shadow-espresso/8 backdrop-blur-md transition-all duration-500 ${
+                activeStage === 2 ? 'hidden' : ''
               }`}
             >
               <span className="text-[11px] font-bold uppercase tracking-[0.24em] text-zari-deep">
@@ -128,6 +128,23 @@ export default function ScrollDropJourney() {
               </p>
             </div>
           </div>
+
+          {/* Stage 3 centered desktop caption anchored safely near bottom */}
+          {activeStage === 2 && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-8 z-30 hidden justify-center px-5 md:flex">
+              <div className="max-w-lg rounded-3xl border border-zari/30 bg-ivory-pure/94 px-7 py-5 text-center shadow-xl shadow-espresso/10 backdrop-blur-md">
+                <span className="text-[11px] font-bold uppercase tracking-[0.24em] text-zari-deep">
+                  {chapters[2].eyebrow}
+                </span>
+                <h2 className="mt-1 font-display text-3xl font-bold leading-tight text-espresso">
+                  {chapters[2].title}
+                </h2>
+                <p className="mt-1.5 text-sm leading-relaxed text-espresso-muted">
+                  {chapters[2].desc}
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Mobile bottom copy — clear of sticky bottom bar */}
           <div className="pointer-events-none absolute inset-x-4 bottom-24 z-30 rounded-2xl border border-zari/30 bg-ivory-pure/94 p-3.5 text-center shadow-xl backdrop-blur-md md:hidden">
