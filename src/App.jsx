@@ -31,6 +31,7 @@ import WhatsAppChatbot from './components/WhatsAppChatbot'
 import CustomerAccountModal, { getActiveCustomer } from './components/CustomerAccountModal'
 import AdminDashboardModal from './components/AdminDashboardModal'
 import { trackEvent } from './utils/analytics'
+import { supabase } from './utils/supabaseClient'
 import {
   STORE_CONFIG,
   SAREE_SHADES,
@@ -54,9 +55,41 @@ export default function App() {
   const [compareSide, setCompareSide] = useState('draped')
   const [scrollY, setScrollY] = useState(0)
 
-  // Record page view once per load
+  // Record page view once per load & sync Google OAuth session if signed in
   useEffect(() => {
     trackEvent('page_view')
+    if (!supabase) return
+    const syncSession = (session) => {
+      const u = session?.user
+      if (!u) return
+      const existing = getActiveCustomer()
+      const merged = {
+        name: u.user_metadata?.full_name || u.user_metadata?.name || existing?.name || 'Customer',
+        email: u.email,
+        phone: existing?.phone || '',
+        avatar: u.user_metadata?.avatar_url || '',
+        savedAddress: existing?.savedAddress || {
+          name: u.user_metadata?.full_name || '',
+          phone: existing?.phone || '',
+          address: '',
+          city: '',
+          state: '',
+          pincode: '',
+        },
+        provider: 'google',
+      }
+      try {
+        localStorage.setItem('rf_active_user_v1', JSON.stringify(merged))
+      } catch {
+        // ignore
+      }
+      setCustomer(merged)
+    }
+    supabase.auth.getSession().then(({ data }) => syncSession(data?.session))
+    const { data: sub } = supabase.auth.onAuthStateChange((_evt, session) => {
+      syncSession(session)
+    })
+    return () => sub?.subscription?.unsubscribe()
   }, [])
 
   // Record product view whenever a saree preview is opened
