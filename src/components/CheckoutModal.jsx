@@ -219,6 +219,15 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
                 body: JSON.stringify(verifiedOrder),
               }).catch(() => {})
 
+              // Auto-deduct ordered stock in Supabase
+              fetch('/api/stock', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  deductions: items.map((i) => ({ code: i.saree.code, qty: i.qty })),
+                }),
+              }).catch(() => {})
+
               setPaymentId(verifyData.paymentId)
               setStep('confirmed')
             } else {

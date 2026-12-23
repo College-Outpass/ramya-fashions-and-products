@@ -54,6 +54,42 @@ export default function App() {
   const [toast, setToast] = useState(null)
   const [compareSide, setCompareSide] = useState('draped')
   const [scrollY, setScrollY] = useState(0)
+  const [stockMap, setStockMap] = useState({})
+
+  // Merge live cloud stock overrides into catalog
+  const liveSarees = useMemo(
+    () =>
+      SAREE_SHADES.map((s) => ({
+        ...s,
+        stock: Number.isFinite(stockMap[s.code]) ? stockMap[s.code] : s.stock,
+      })),
+    [stockMap]
+  )
+
+  const liveSelectedSaree = useMemo(
+    () => liveSarees.find((s) => s.id === selectedSaree.id) || liveSarees[0],
+    [liveSarees, selectedSaree.id]
+  )
+
+  // Support direct #admin bookmark URL + load live stock from /api/stock
+  useEffect(() => {
+    const checkHash = () => {
+      if (window.location.hash === '#admin') setAdminOpen(true)
+    }
+    checkHash()
+    window.addEventListener('hashchange', checkHash)
+
+    fetch('/api/stock')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.configured && data.stockMap) {
+          setStockMap(data.stockMap)
+        }
+      })
+      .catch(() => {})
+
+    return () => window.removeEventListener('hashchange', checkHash)
+  }, [])
 
   // Record page view once per load & sync Google OAuth session if signed in
   useEffect(() => {
@@ -189,15 +225,15 @@ export default function App() {
   const spotlightSarees = useMemo(
     () =>
       ['KBR-01', 'KBR-03', 'KBR-02', 'KBR-04', 'KBR-06']
-        .map((code) => SAREE_SHADES.find((s) => s.code === code))
+        .map((code) => liveSarees.find((s) => s.code === code))
         .filter(Boolean),
-    []
+    [liveSarees]
   )
 
   const filteredSarees = useMemo(() => {
-    if (activeFilter === 'All') return SAREE_SHADES
-    return SAREE_SHADES.filter((s) => s.borderFamily === activeFilter)
-  }, [activeFilter])
+    if (activeFilter === 'All') return liveSarees
+    return liveSarees.filter((s) => s.borderFamily === activeFilter)
+  }, [activeFilter, liveSarees])
 
   const marqueeItems = [
     'SOFT SILK SAREES',
@@ -460,7 +496,7 @@ export default function App() {
           SECTION 3: INTERACTIVE 3D SHADE STUDIO
       ============================================= */}
       <ShadeStudio3D
-        selectedSaree={selectedSaree}
+        selectedSaree={liveSelectedSaree}
         onSelectSaree={setSelectedSaree}
         onAddToBag={handleAddToBag}
         onBuyNow={(saree) => {
@@ -945,7 +981,14 @@ export default function App() {
 
       <AdminDashboardModal
         isOpen={adminOpen}
-        onClose={() => setAdminOpen(false)}
+        onClose={() => {
+          setAdminOpen(false)
+          if (window.location.hash === '#admin') {
+            window.history.replaceState(null, '', window.location.pathname)
+          }
+        }}
+        stockMap={stockMap}
+        onStockChange={setStockMap}
       />
 
       <WhatsAppChatbot onOpenTracking={() => setTrackingOpen(true)} />

@@ -10,6 +10,9 @@ import {
   MessageCircle,
   Lock,
   Save,
+  RefreshCw,
+  Plus,
+  Minus,
 } from 'lucide-react'
 import { SAREE_SHADES, formatINR } from '../data/sarees'
 import { COURIERS, ORDER_STATUSES, buildCustomerTrackingWhatsApp } from '../data/couriers'
@@ -17,13 +20,25 @@ import { readLocalAnalytics, readLocalOrders, updateLocalOrder } from '../utils/
 
 const DEFAULT_ADMIN_PASS = import.meta.env.VITE_ADMIN_PASSWORD || 'ramya2026'
 
-export default function AdminDashboardModal({ isOpen, onClose }) {
+const EVENT_LABELS = {
+  page_view: 'Visited website',
+  product_view: 'Viewed saree',
+  add_to_cart: 'Added to Bag',
+  checkout_start: 'Opened Razorpay checkout',
+  order_paid: 'Completed payment',
+}
+
+export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, onStockChange }) {
   const [authed, setAuthed] = useState(false)
   const [password, setPassword] = useState('')
   const [authError, setAuthError] = useState('')
   const [tab, setTab] = useState('analytics') // 'analytics' | 'orders' | 'stock'
   const [analytics, setAnalytics] = useState(readLocalAnalytics())
+  const [cloudTopSarees, setCloudTopSarees] = useState([])
+  const [cloudRecent, setCloudRecent] = useState([])
   const [orders, setOrders] = useState([])
+  const [draftStock, setDraftStock] = useState({})
+  const [loading, setLoading] = useState(false)
   const [savedNotice, setSavedNotice] = useState('')
 
   useEffect(() => {
@@ -31,20 +46,32 @@ export default function AdminDashboardModal({ isOpen, onClose }) {
     refreshData()
   }, [isOpen, authed])
 
+  useEffect(() => {
+    const init = {}
+    SAREE_SHADES.forEach((s) => {
+      init[s.code] = Number.isFinite(stockMap[s.code]) ? stockMap[s.code] : s.stock
+    })
+    setDraftStock(init)
+  }, [stockMap, isOpen])
+
   const refreshData = async () => {
+    setLoading(true)
     setAnalytics(readLocalAnalytics())
     let list = readLocalOrders()
     try {
-      const res = await fetch('/api/orders?all=1')
-      if (res.ok) {
-        const data = await res.json()
+      const [oRes, aRes, sRes] = await Promise.all([
+        fetch('/api/orders?all=1'),
+        fetch('/api/analytics'),
+        fetch('/api/stock'),
+      ])
+      if (oRes.ok) {
+        const data = await oRes.json()
         if (Array.isArray(data.orders) && data.orders.length > 0) {
           const map = new Map()
           ;[...data.orders, ...list].forEach((o) => map.set(o.order_ref, o))
           list = Array.from(map.values())
         }
       }
-      const aRes = await fetch('/api/analytics')
       if (aRes.ok) {
         const aData = await aRes.json()
         if (aData.summary && aData.configured) {
@@ -56,15 +83,36 @@ export default function AdminDashboardModal({ isOpen, onClose }) {
             checkoutStart: Math.max(prev.checkoutStart, aData.summary.checkoutStart || 0),
             ordersPaid: Math.max(prev.ordersPaid, aData.summary.ordersPaid || 0),
           }))
+          if (Array.isArray(aData.topSarees)) setCloudTopSarees(aData.topSarees)
+          if (Array.isArray(aData.recentEvents)) setCloudRecent(aData.recentEvents)
+        }
+      }
+      if (sRes.ok) {
+        const sData = await sRes.json()
+        if (sData.configured && sData.stockMap) {
+          const merged = {}
+          SAREE_SHADES.forEach((s) => {
+            merged[s.code] = Number.isFinite(sData.stockMap[s.code])
+              ? sData.stockMap[s.code]
+              : s.stock
+          })
+          setDraftStock(merged)
+          onStockChange?.(sData.stockMap)
         }
       }
     } catch {
-      // stay gracefully on local data
+      // gracefully keep local state
     }
     setOrders(list)
+    setLoading(false)
   }
 
   if (!isOpen) return null
+
+  const flashNotice = (msg) => {
+    setSavedNotice(msg)
+    setTimeout(() => setSavedNotice(''), 2400)
+  }
 
   const handleAuth = (e) => {
     e.preventDefault()
@@ -94,18 +142,34 @@ export default function AdminDashboardModal({ isOpen, onClose }) {
         body: JSON.stringify({ order_ref: order.order_ref, ...patch }),
       })
     } catch {
-      // ignore if cloud not connected yet
+      // ignore if offline
     }
-    setSavedNotice(`Saved tracking for ${order.order_ref}!`)
-    setTimeout(() => setSavedNotice(''), 2200)
+    flashNotice(`Saved tracking for ${order.order_ref}!`)
   }
 
-  const topSarees = Object.entries(analytics.sareeViews || {})
+  const handleSaveStock = async (code) => {
+    const nextVal = Math.max(0, Math.floor(Number(draftStock[code]) || 0))
+    onStockChange?.({ ...stockMap, [code]: nextVal })
+    try {
+      await fetch('/api/stock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, stock: nextVal }),
+      })
+      flashNotice(`Updated ${code} stock → ${nextVal}`)
+    } catch {
+      flashNotice(`Updated ${code} locally → ${nextVal}`)
+    }
+  }
+
+  const localTop = Object.entries(analytics.sareeViews || {})
     .map(([code, v]) => ({ code, name: v.name, count: v.count }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 6)
 
+  const topSarees = cloudTopSarees.length > 0 ? cloudTopSarees : localTop
   const maxView = Math.max(1, ...topSarees.map((s) => s.count))
+  const recentFeed = cloudRecent.length > 0 ? cloudRecent : analytics.events || []
 
   return (
     <div className="fixed inset-0 z-[96] flex items-center justify-center p-3 sm:p-5">
@@ -119,26 +183,41 @@ export default function AdminDashboardModal({ isOpen, onClose }) {
               RAMYA ADMIN
             </h2>
             <p className="text-[11px] text-ivory-sand/75">
-              Analytics · Orders · Courier Tracking Dispatch
+              Live Analytics · Orders · Courier Tracking · Live Stock
             </p>
           </div>
-          <button
-            onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-ivory/20 text-ivory-pure transition hover:bg-zari-bright hover:text-espresso-deep"
-            aria-label="Close admin"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            {authed && (
+              <button
+                onClick={refreshData}
+                className="flex h-9 items-center gap-1.5 rounded-full border border-ivory/20 px-3 text-[11px] font-bold text-ivory-pure transition hover:border-zari-bright hover:text-zari-bright"
+                title="Refresh live data"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">Refresh</span>
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-ivory/20 text-ivory-pure transition hover:bg-zari-bright hover:text-espresso-deep"
+              aria-label="Close admin"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         {!authed ? (
-          <form onSubmit={handleAuth} className="mx-auto flex w-full max-w-sm flex-col gap-3 p-8 text-center">
+          <form
+            onSubmit={handleAuth}
+            className="mx-auto flex w-full max-w-sm flex-col gap-3 p-8 text-center"
+          >
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-soft text-emerald-silk">
               <Lock className="h-5 w-5" />
             </div>
             <h3 className="font-display text-2xl font-bold text-espresso">Admin Login</h3>
             <p className="text-xs text-espresso-muted">
-              Enter your admin password to view analytics &amp; send courier tracking to customers.
+              Enter your admin password to view live analytics, update stock, and dispatch orders.
             </p>
             {authError && (
               <p className="rounded-lg bg-red-50 py-1.5 text-xs font-semibold text-red-700">
@@ -166,7 +245,7 @@ export default function AdminDashboardModal({ isOpen, onClose }) {
               {[
                 { id: 'analytics', label: 'Analytics', icon: BarChart3 },
                 { id: 'orders', label: `Orders (${orders.length})`, icon: Package },
-                { id: 'stock', label: 'Stock (12 Shades)', icon: Layers },
+                { id: 'stock', label: 'Live Stock', icon: Layers },
               ].map((t) => {
                 const Icon = t.icon
                 return (
@@ -195,18 +274,19 @@ export default function AdminDashboardModal({ isOpen, onClose }) {
             <div className="flex-1 overflow-y-auto p-5 sm:p-6">
               {tab === 'analytics' && (
                 <div className="space-y-6">
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                     {[
                       { label: 'Page Views', val: analytics.pageViews, icon: Eye },
                       { label: 'Saree Views', val: analytics.productViews, icon: Layers },
                       { label: 'Added to Bag', val: analytics.addToCart, icon: ShoppingBag },
+                      { label: 'Checkouts', val: analytics.checkoutStart, icon: Package },
                       { label: 'Paid Orders', val: analytics.ordersPaid, icon: CreditCard },
                     ].map((stat) => {
                       const Icon = stat.icon
                       return (
                         <div
                           key={stat.label}
-                          className="rounded-2xl border border-zari/25 bg-ivory-pure p-4 shadow-sm"
+                          className="rounded-2xl border border-zari/25 bg-ivory-pure p-3.5 shadow-sm"
                         >
                           <Icon className="h-4 w-4 text-emerald-silk" />
                           <p className="price-num mt-2 text-2xl font-extrabold text-espresso">
@@ -218,34 +298,77 @@ export default function AdminDashboardModal({ isOpen, onClose }) {
                     })}
                   </div>
 
-                  <div className="rounded-2xl border border-espresso/10 bg-ivory-pure p-5">
-                    <h3 className="font-display text-xl font-bold text-espresso">
-                      Top Viewed Sarees
-                    </h3>
-                    {topSarees.length === 0 ? (
-                      <p className="mt-2 text-xs text-espresso-muted">
-                        Browse or click any saree to start tracking product views live!
-                      </p>
-                    ) : (
-                      <div className="mt-4 space-y-3">
-                        {topSarees.map((s) => (
-                          <div key={s.code}>
-                            <div className="mb-1 flex justify-between text-xs font-semibold">
-                              <span>
-                                {s.code} — {s.name}
+                  <div className="grid gap-5 md:grid-cols-2">
+                    <div className="rounded-2xl border border-espresso/10 bg-ivory-pure p-5">
+                      <h3 className="font-display text-xl font-bold text-espresso">
+                        Top Viewed Sarees
+                      </h3>
+                      {topSarees.length === 0 ? (
+                        <p className="mt-2 text-xs text-espresso-muted">
+                          Browse or click any saree to start tracking product views live!
+                        </p>
+                      ) : (
+                        <div className="mt-4 space-y-3">
+                          {topSarees.map((s) => (
+                            <div key={s.code}>
+                              <div className="mb-1 flex justify-between text-xs font-semibold">
+                                <span className="truncate pr-2">
+                                  {s.code} — {s.name}
+                                </span>
+                                <span className="price-num shrink-0 text-emerald-silk">
+                                  {s.count} views
+                                </span>
+                              </div>
+                              <div className="h-2 overflow-hidden rounded-full bg-ivory-warm">
+                                <div
+                                  className="h-full rounded-full bg-emerald-silk"
+                                  style={{ width: `${Math.round((s.count / maxView) * 100)}%` }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="rounded-2xl border border-espresso/10 bg-ivory-pure p-5">
+                      <h3 className="font-display text-xl font-bold text-espresso">
+                        Recent Activity
+                      </h3>
+                      {recentFeed.length === 0 ? (
+                        <p className="mt-2 text-xs text-espresso-muted">
+                          Activity events will appear here as shoppers browse your site.
+                        </p>
+                      ) : (
+                        <div className="mt-3 max-h-60 space-y-2 overflow-y-auto pr-1 text-xs">
+                          {recentFeed.slice(0, 15).map((ev, i) => (
+                            <div
+                              key={i}
+                              className="flex items-center justify-between gap-2 rounded-xl bg-ivory-warm/70 px-3 py-2"
+                            >
+                              <div className="min-w-0">
+                                <span className="font-bold text-espresso">
+                                  {EVENT_LABELS[ev.type] || ev.type}
+                                </span>
+                                {ev.saree_code && (
+                                  <span className="ml-1.5 text-espresso-muted">
+                                    ({ev.saree_code})
+                                  </span>
+                                )}
+                              </div>
+                              <span className="price-num shrink-0 text-[10px] text-espresso-muted">
+                                {ev.ts
+                                  ? new Date(ev.ts).toLocaleTimeString('en-IN', {
+                                      hour: '2-digit',
+                                      minute: '2-digit',
+                                    })
+                                  : ''}
                               </span>
-                              <span className="price-num text-emerald-silk">{s.count} views</span>
                             </div>
-                            <div className="h-2 overflow-hidden rounded-full bg-ivory-warm">
-                              <div
-                                className="h-full rounded-full bg-emerald-silk"
-                                style={{ width: `${Math.round((s.count / maxView) * 100)}%` }}
-                              />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               )}
@@ -289,7 +412,9 @@ export default function AdminDashboardModal({ isOpen, onClose }) {
                         <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
                           <select
                             value={order.status || 'Confirmed'}
-                            onChange={(e) => handleOrderField(order.order_ref, 'status', e.target.value)}
+                            onChange={(e) =>
+                              handleOrderField(order.order_ref, 'status', e.target.value)
+                            }
                             className="rounded-xl border border-espresso/15 bg-ivory px-3 py-2 text-xs font-semibold outline-none focus:border-emerald-silk"
                           >
                             {ORDER_STATUSES.map((st) => (
@@ -350,24 +475,89 @@ export default function AdminDashboardModal({ isOpen, onClose }) {
               )}
 
               {tab === 'stock' && (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {SAREE_SHADES.map((s) => (
-                    <div
-                      key={s.id}
-                      className="flex items-center gap-3 rounded-2xl border border-espresso/10 bg-ivory-pure p-3"
-                    >
-                      <img src={s.image} alt={s.name} className="h-14 w-12 rounded-lg object-cover" />
-                      <div className="min-w-0">
-                        <p className="text-[10px] font-bold uppercase text-zari-deep">{s.code}</p>
-                        <p className="truncate font-display text-sm font-bold text-espresso">
-                          {s.name}
-                        </p>
-                        <p className="price-num text-xs font-bold text-emerald-silk">
-                          {s.stock} in stock
-                        </p>
-                      </div>
-                    </div>
-                  ))}
+                <div className="space-y-3">
+                  <p className="text-xs text-espresso-muted">
+                    Update stock counts below and tap <strong>Save</strong> — changes sync across
+                    all customers&apos; phones via Supabase (set <strong>0</strong> to mark Sold
+                    Out).
+                  </p>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {SAREE_SHADES.map((s) => {
+                      const val = Number.isFinite(draftStock[s.code]) ? draftStock[s.code] : s.stock
+                      return (
+                        <div
+                          key={s.id}
+                          className="flex flex-col gap-2.5 rounded-2xl border border-espresso/10 bg-ivory-pure p-3"
+                        >
+                          <div className="flex items-center gap-3">
+                            <img
+                              src={s.image}
+                              alt={s.name}
+                              className="h-14 w-12 rounded-lg object-cover"
+                            />
+                            <div className="min-w-0">
+                              <p className="text-[10px] font-bold uppercase text-zari-deep">
+                                {s.code}
+                              </p>
+                              <p className="truncate font-display text-sm font-bold text-espresso">
+                                {s.name}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 border-t border-espresso/10 pt-2">
+                            <div className="flex items-center gap-1 rounded-full border border-espresso/15 bg-ivory px-1 py-0.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDraftStock((prev) => ({
+                                    ...prev,
+                                    [s.code]: Math.max(0, val - 1),
+                                  }))
+                                }
+                                className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-espresso hover:text-ivory-pure"
+                              >
+                                <Minus className="h-3 w-3" />
+                              </button>
+                              <input
+                                type="number"
+                                min={0}
+                                value={val}
+                                onChange={(e) =>
+                                  setDraftStock((prev) => ({
+                                    ...prev,
+                                    [s.code]: Math.max(0, Math.floor(Number(e.target.value) || 0)),
+                                  }))
+                                }
+                                className="price-num w-10 bg-transparent text-center text-xs font-bold outline-none"
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDraftStock((prev) => ({
+                                    ...prev,
+                                    [s.code]: val + 1,
+                                  }))
+                                }
+                                className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-espresso hover:text-ivory-pure"
+                              >
+                                <Plus className="h-3 w-3" />
+                              </button>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleSaveStock(s.code)}
+                              className="inline-flex items-center gap-1 rounded-full bg-emerald-silk px-3 py-1.5 text-[11px] font-bold text-ivory-pure hover:bg-emerald-deep"
+                            >
+                              <Save className="h-3 w-3" />
+                              Save
+                            </button>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
                 </div>
               )}
             </div>

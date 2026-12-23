@@ -37,6 +37,12 @@ create table if not exists public.analytics_events (
 create index if not exists idx_analytics_type on public.analytics_events (event_type);
 create index if not exists idx_analytics_created on public.analytics_events (created_at desc);
 
--- Enable Row Level Security (server APIs use service role key)
+create table if not exists public.stock_overrides (
+  code text primary key,
+  stock integer not null default 10,
+  updated_at timestamptz not null default now()
+);
+
 alter table public.orders enable row level security;
 alter table public.analytics_events enable row level security;
+alter table public.stock_overrides enable row level security;
