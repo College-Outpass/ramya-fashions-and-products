@@ -24,6 +24,7 @@ import ShadeStudio3D from './components/ShadeStudio3D'
 import OrderBagDrawer from './components/OrderBagDrawer'
 import CheckoutModal from './components/CheckoutModal'
 import LightboxModal from './components/LightboxModal'
+import PolicyModal from './components/PolicyModal'
 import {
   STORE_CONFIG,
   SAREE_SHADES,
@@ -38,6 +39,7 @@ export default function App() {
   const [bagItems, setBagItems] = useState([])
   const [bagOpen, setBagOpen] = useState(false)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
+  const [policyTab, setPolicyTab] = useState(null)
   const [lightboxSaree, setLightboxSaree] = useState(null)
   const [toast, setToast] = useState(null)
   const [compareSide, setCompareSide] = useState('draped')
@@ -652,6 +654,56 @@ export default function App() {
       {/* ============================================
           SECTION 6: FOOTER
       ============================================= */}
+      {/* Compact Store Policy Trust Strip */}
+      <div className="border-t border-zari/25 bg-ivory-warm px-5 py-6 text-espresso">
+        <div className="mx-auto grid max-w-6xl gap-4 text-center sm:grid-cols-3 sm:text-left">
+          <button
+            onClick={() => setPolicyTab('shipping')}
+            className="flex flex-col items-center gap-1 rounded-2xl border border-espresso/10 bg-ivory-pure p-4 transition hover:border-zari sm:items-start"
+          >
+            <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-silk">
+              Delivery Time
+            </span>
+            <span className="font-display text-lg font-bold text-espresso">
+              5–7 Working Days
+            </span>
+            <span className="text-[11px] text-espresso-muted">
+              Pan-India · ₹100 (1–2) / ₹150 (3+)
+            </span>
+          </button>
+
+          <button
+            onClick={() => setPolicyTab('returns')}
+            className="flex flex-col items-center gap-1 rounded-2xl border border-espresso/10 bg-ivory-pure p-4 transition hover:border-zari sm:items-start"
+          >
+            <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-silk">
+              Return Policy
+            </span>
+            <span className="font-display text-lg font-bold text-espresso">
+              Damage / Defect Only
+            </span>
+            <span className="text-[11px] text-espresso-muted">
+              Strict — no return for dislike or color
+            </span>
+          </button>
+
+          <button
+            onClick={() => setPolicyTab('returns')}
+            className="flex flex-col items-center gap-1 rounded-2xl border border-espresso/10 bg-ivory-pure p-4 transition hover:border-zari sm:items-start"
+          >
+            <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-silk">
+              Mandatory Proof
+            </span>
+            <span className="font-display text-lg font-bold text-espresso">
+              Uncut Unboxing Video
+            </span>
+            <span className="text-[11px] text-espresso-muted">
+              Start-to-end, no pause/cuts/blur
+            </span>
+          </button>
+        </div>
+      </div>
+
       <footer className="border-t border-zari/20 bg-espresso-deep text-ivory-pure">
         <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 md:grid-cols-[1.4fr_1fr_1fr] md:px-8">
           <div>
@@ -764,7 +816,33 @@ export default function App() {
           </div>
         </div>
 
-        <div className="border-t border-ivory/10 py-5 text-center text-xs text-ivory-sand/55">
+        <div className="border-t border-ivory/10 px-5 py-5 text-center text-xs text-ivory-sand/55">
+          <div className="mb-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] font-medium text-ivory-sand/75">
+            <button
+              onClick={() => setPolicyTab('shipping')}
+              className="transition hover:text-zari-bright"
+            >
+              Shipping &amp; Delivery
+            </button>
+            <button
+              onClick={() => setPolicyTab('returns')}
+              className="transition hover:text-zari-bright"
+            >
+              Return &amp; Refund Policy
+            </button>
+            <button
+              onClick={() => setPolicyTab('privacy')}
+              className="transition hover:text-zari-bright"
+            >
+              Privacy Policy
+            </button>
+            <button
+              onClick={() => setPolicyTab('terms')}
+              className="transition hover:text-zari-bright"
+            >
+              Terms &amp; Conditions
+            </button>
+          </div>
           © {new Date().getFullYear()} {STORE_CONFIG.brandName}. All rights reserved.
         </div>
       </footer>
@@ -794,6 +872,12 @@ export default function App() {
         saree={lightboxSaree}
         onClose={() => setLightboxSaree(null)}
         onAddToBag={handleAddToBag}
+      />
+
+      <PolicyModal
+        activeTab={policyTab}
+        onChangeTab={setPolicyTab}
+        onClose={() => setPolicyTab(null)}
       />
 
       {toast && (
