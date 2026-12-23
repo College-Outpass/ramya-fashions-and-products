@@ -20,6 +20,7 @@ import Tilt3DCard from './components/Tilt3DCard'
 import Navbar from './components/Navbar'
 import ScrollProgressRail from './components/ScrollProgressRail'
 import CategorySlider from './components/CategorySlider'
+import HeroSpotlightDeck from './components/HeroSpotlightDeck'
 import ScrollDropJourney from './components/ScrollDropJourney'
 import ShadeStudio3D from './components/ShadeStudio3D'
 import OrderBagDrawer from './components/OrderBagDrawer'
@@ -130,6 +131,15 @@ export default function App() {
 
   const bagCount = bagItems.reduce((sum, item) => sum + item.qty, 0)
 
+  // Top 5 most striking colors for the hero auto-sliding spotlight deck
+  const spotlightSarees = useMemo(
+    () =>
+      ['KBR-01', 'KBR-03', 'KBR-02', 'KBR-04', 'KBR-06']
+        .map((code) => SAREE_SHADES.find((s) => s.code === code))
+        .filter(Boolean),
+    []
+  )
+
   const filteredSarees = useMemo(() => {
     if (activeFilter === 'All') return SAREE_SHADES
     return SAREE_SHADES.filter((s) => s.borderFamily === activeFilter)
@@ -212,93 +222,48 @@ export default function App() {
               </div>
             </div>
 
-            <h1 className="mt-5 font-display text-5xl font-bold leading-[0.95] tracking-tight text-espresso sm:text-6xl md:text-[4.8rem]">
-              Kubera <br />
-              <span className="zari-text italic">Silk Edit.</span>
+            <h1 className="mt-5 font-display text-5xl font-bold leading-[0.95] tracking-tight text-espresso sm:text-6xl md:text-[4.9rem]">
+              Grace in <br />
+              <span className="zari-text italic">Every Drape.</span>
             </h1>
 
             <p className="mt-5 max-w-lg text-base leading-relaxed text-espresso-muted md:text-lg">
-              Timeless party-wear <strong className="text-espresso">soft silk sarees</strong> woven
-              with grand zari work putta, contrasting rich pallu &amp; matching blouse piece — direct
-              from the manufacturer.
+              Every saree is more than fabric — it is timeless beauty, quiet confidence, and
+              tradition woven for the modern woman. Find the shade that feels uniquely{' '}
+              <strong className="text-espresso">yours.</strong>
             </p>
-
-            {/* Price card */}
-            <div className="mt-7 inline-flex flex-wrap items-center gap-4 rounded-3xl border border-zari/30 bg-ivory-pure/95 px-5 py-3.5 shadow-[0_18px_45px_-15px_rgba(34,23,19,0.18)] backdrop-blur-md">
-              <div>
-                <span className="block text-[10px] font-bold uppercase tracking-[0.22em] text-espresso-muted">
-                  Direct Manufacturer Offer
-                </span>
-                <div className="flex items-baseline gap-2.5">
-                  <span className="price-num text-3xl font-extrabold leading-none text-espresso md:text-4xl">
-                    {formatINR(STORE_CONFIG.offerPrice)}
-                  </span>
-                  <span className="price-num text-sm font-medium text-espresso-muted/55 line-through">
-                    {formatINR(STORE_CONFIG.mrp)}
-                  </span>
-                </div>
-              </div>
-              <div className="h-9 w-px bg-espresso/12" />
-              <div>
-                <span className="zari-shimmer inline-block rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-espresso-deep">
-                  Save ₹550 (37%)
-                </span>
-                <span className="mt-1 block text-[11px] font-medium text-espresso-muted">
-                  + Shipping · 12 Shades
-                </span>
-              </div>
-            </div>
 
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <a
-                href="#shade-studio"
+                href="#collection"
                 className="inline-flex items-center gap-2 rounded-full bg-emerald-silk px-7 py-4 text-xs font-bold uppercase tracking-[0.18em] text-ivory-pure shadow-xl shadow-emerald-silk/25 transition hover:scale-[1.03] hover:bg-emerald-deep"
               >
-                Explore Shade Studio
+                Explore Sarees
                 <ArrowRight className="h-4 w-4 text-zari-bright" />
               </a>
               <a
-                href="#collection"
+                href="#shade-studio"
                 className="inline-flex items-center gap-2 rounded-full border-2 border-espresso/80 bg-ivory-pure/70 px-7 py-4 text-xs font-bold uppercase tracking-[0.18em] text-espresso backdrop-blur-sm transition hover:bg-espresso hover:text-ivory-pure"
               >
-                View All 12 Shades
+                Try Shade Studio
               </a>
             </div>
           </div>
 
-          {/* Right: Editorial Signature Saree Card with continuous scroll-linked 3D glide */}
+          {/* Right: Auto-Sliding 5-Color Spotlight Saree Flash Deck */}
           <div
             className="relative flex justify-center will-change-transform lg:justify-end"
             style={{
-              transform: `perspective(1200px) translate3d(0, ${(-Math.min(scrollY * 0.12, 72)).toFixed(1)}px, 0) rotateY(${(-Math.min(scrollY * 0.025, 10)).toFixed(2)}deg) scale(${(1 + Math.min(scrollY * 0.00018, 0.08)).toFixed(3)})`,
+              transform: `perspective(1200px) translate3d(0, ${(-Math.min(scrollY * 0.08, 48)).toFixed(1)}px, 0) rotateY(${(-Math.min(scrollY * 0.018, 7)).toFixed(2)}deg)`,
             }}
           >
-            <div className="animate-float-slow relative z-10 w-full max-w-[24rem]">
-              <Tilt3DCard
-                maxTilt={11}
-                className="cursor-pointer rounded-[2.2rem] border border-zari/45 bg-ivory-pure p-3 shadow-[0_32px_70px_-18px_rgba(34,23,19,0.28)]"
-                onClick={() => setLightboxSaree(SAREE_SHADES[0])}
-              >
-                <div className="relative overflow-hidden rounded-[1.7rem]">
-                  <img
-                    src="/sarees/1.jpeg"
-                    alt="Ramya Fashions — Kubera Soft Silk Saree Lotus Rose & Bottle Green"
-                    className="aspect-[4/5] w-full object-cover"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-espresso-deep via-espresso-deep/75 to-transparent px-5 pb-5 pt-16 text-ivory-pure">
-                    <span className="zari-shimmer inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-espresso-deep">
-                      Signature Look
-                    </span>
-                    <p className="mt-1.5 font-display text-2xl font-bold leading-tight">
-                      Lotus Rose &amp; Bottle Green
-                    </p>
-                    <p className="text-xs text-ivory-sand/90">
-                      Grand Zari Pallu · Contrast Blouse
-                    </p>
-                  </div>
-                </div>
-              </Tilt3DCard>
-            </div>
+            <HeroSpotlightDeck
+              sarees={spotlightSarees}
+              onSelectSaree={(saree) => {
+                setSelectedSaree(saree)
+                setLightboxSaree(saree)
+              }}
+            />
           </div>
         </div>
       </section>
