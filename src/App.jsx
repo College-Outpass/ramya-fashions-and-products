@@ -28,7 +28,7 @@ import CheckoutModal from './components/CheckoutModal'
 import LightboxModal from './components/LightboxModal'
 import PolicyModal from './components/PolicyModal'
 import WhatsAppChatbot from './components/WhatsAppChatbot'
-import CustomerTrackingModal from './components/CustomerTrackingModal'
+import CustomerAccountModal, { getActiveCustomer } from './components/CustomerAccountModal'
 import AdminDashboardModal from './components/AdminDashboardModal'
 import { trackEvent } from './utils/analytics'
 import {
@@ -46,6 +46,7 @@ export default function App() {
   const [bagOpen, setBagOpen] = useState(false)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [trackingOpen, setTrackingOpen] = useState(false)
+  const [customer, setCustomer] = useState(() => getActiveCustomer())
   const [adminOpen, setAdminOpen] = useState(false)
   const [policyTab, setPolicyTab] = useState(null)
   const [lightboxSaree, setLightboxSaree] = useState(null)
@@ -205,6 +206,7 @@ export default function App() {
         bagCount={bagCount}
         onOpenBag={() => setBagOpen(true)}
         onOpenTracking={() => setTrackingOpen(true)}
+        customerName={customer?.name}
       />
 
       {/* ============================================
@@ -892,9 +894,10 @@ export default function App() {
         onClose={() => setPolicyTab(null)}
       />
 
-      <CustomerTrackingModal
+      <CustomerAccountModal
         isOpen={trackingOpen}
         onClose={() => setTrackingOpen(false)}
+        onAuthChange={setCustomer}
       />
 
       <AdminDashboardModal

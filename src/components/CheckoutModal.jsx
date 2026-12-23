@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import {
   X,
   ArrowRight,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { STORE_CONFIG, formatINR, calculateShipping, buildWhatsAppUrl } from '../data/sarees'
 import { saveLocalOrder, trackEvent } from '../utils/analytics'
+import { getActiveCustomer } from './CustomerAccountModal'
 
 function generateOrderRef() {
   const d = new Date()
@@ -49,6 +50,22 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
     state: '',
     pincode: '',
   })
+
+  // Auto-fill saved delivery address for signed-in customers
+  useEffect(() => {
+    if (!isOpen) return
+    const customer = getActiveCustomer()
+    if (customer?.savedAddress) {
+      setForm((prev) => ({
+        name: prev.name || customer.savedAddress.name || customer.name || '',
+        phone: prev.phone || customer.savedAddress.phone || customer.phone || '',
+        address: prev.address || customer.savedAddress.address || '',
+        city: prev.city || customer.savedAddress.city || '',
+        state: prev.state || customer.savedAddress.state || '',
+        pincode: prev.pincode || customer.savedAddress.pincode || '',
+      }))
+    }
+  }, [isOpen])
 
   if (!isOpen) return null
 

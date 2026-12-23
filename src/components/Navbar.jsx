@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { ShoppingBag, Menu, X, PackageSearch } from 'lucide-react'
+import { ShoppingBag, Menu, X, User } from 'lucide-react'
 import { STORE_CONFIG } from '../data/sarees'
 
 const NAV_LINKS = [
@@ -9,7 +9,7 @@ const NAV_LINKS = [
   { label: 'Craft', href: '#craft' },
 ]
 
-export default function Navbar({ bagCount, onOpenBag, onOpenTracking }) {
+export default function Navbar({ bagCount, onOpenBag, onOpenTracking, customerName }) {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -85,8 +85,10 @@ export default function Navbar({ bagCount, onOpenBag, onOpenTracking }) {
             title="Track Order / Login"
             aria-label="Track Order"
           >
-            <PackageSearch className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Track</span>
+            <User className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">
+              {customerName && customerName !== 'Guest' ? customerName.split(' ')[0] : 'Account'}
+            </span>
           </button>
 
           <button
