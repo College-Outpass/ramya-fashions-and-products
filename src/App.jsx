@@ -430,6 +430,11 @@ export default function App() {
         selectedSaree={selectedSaree}
         onSelectSaree={setSelectedSaree}
         onAddToBag={handleAddToBag}
+        onBuyNow={(saree) => {
+          handleAddToBag(saree)
+          trackEvent('checkout_start')
+          setCheckoutOpen(true)
+        }}
         onInspect={setLightboxSaree}
       />
 
@@ -548,17 +553,17 @@ export default function App() {
                       >
                         <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       </button>
-                      <a
-                        href={buildWhatsAppUrl(
-                          `Hi ${STORE_CONFIG.brandName}! I want to order *${saree.name}* (${saree.code}) — *${formatINR(STORE_CONFIG.offerPrice)}* ${STORE_CONFIG.shippingNote}.`
-                        )}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex h-8 items-center gap-1 rounded-full bg-emerald-silk px-2.5 text-[11px] font-bold text-ivory-pure transition hover:bg-emerald-deep sm:h-auto sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs"
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleAddToBag(saree)
+                          trackEvent('checkout_start')
+                          setCheckoutOpen(true)
+                        }}
+                        className="inline-flex h-8 items-center gap-1 rounded-full bg-emerald-silk px-3 text-[11px] font-bold text-ivory-pure transition hover:bg-emerald-deep sm:h-auto sm:px-3.5 sm:py-2 sm:text-xs"
                       >
-                        <MessageCircle className="h-3.5 w-3.5 text-zari-bright" />
-                        <span className="hidden sm:inline">Order</span>
-                      </a>
+                        Buy
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -886,6 +891,11 @@ export default function App() {
         saree={lightboxSaree}
         onClose={() => setLightboxSaree(null)}
         onAddToBag={handleAddToBag}
+        onBuyNow={(saree) => {
+          handleAddToBag(saree)
+          trackEvent('checkout_start')
+          setCheckoutOpen(true)
+        }}
       />
 
       <PolicyModal
@@ -914,44 +924,23 @@ export default function App() {
         </div>
       )}
 
-      {/* Sticky Mobile Quick-Order Bottom Bar */}
-      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-zari/30 bg-ivory-pure/95 px-4 py-2.5 shadow-[0_-10px_30px_-10px_rgba(34,23,19,0.2)] backdrop-blur-lg md:hidden">
-        <div className="flex items-center justify-between gap-3">
-          <div className="leading-tight">
-            <div className="flex items-baseline gap-1.5">
-              <span className="price-num text-lg font-extrabold text-espresso">
-                {formatINR(STORE_CONFIG.offerPrice)}
-              </span>
-              <span className="price-num text-[11px] font-medium text-espresso-muted/60 line-through">
-                {formatINR(STORE_CONFIG.mrp)}
-              </span>
-            </div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-zari-deep">
-              12 Shades · + Ship
+      {/* Clean Sticky Mobile Checkout Bar — only shows when bag has items */}
+      {bagCount > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-50 border-t border-zari/30 bg-ivory-pure/95 px-4 py-3 shadow-[0_-10px_30px_-10px_rgba(34,23,19,0.22)] backdrop-blur-lg md:hidden">
+          <button
+            type="button"
+            onClick={() => setBagOpen(true)}
+            className="flex w-full items-center justify-between rounded-full bg-emerald-silk px-5 py-3 text-sm font-bold text-ivory-pure shadow-lg"
+          >
+            <span>
+              View Order Bag ({bagCount} {bagCount === 1 ? 'item' : 'items'})
             </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setBagOpen(true)}
-              className="rounded-full border border-espresso/25 bg-ivory px-3.5 py-2.5 text-xs font-bold text-espresso"
-            >
-              Bag ({bagCount})
-            </button>
-            <a
-              href={buildWhatsAppUrl(
-                `Hi ${STORE_CONFIG.brandName}! I'm interested in your Kubera Soft Silk Sarees (${formatINR(STORE_CONFIG.offerPrice)} + shipping).`
-              )}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-silk px-4 py-2.5 text-xs font-bold text-ivory-pure shadow-md"
-            >
-              <MessageCircle className="h-3.5 w-3.5 text-zari-bright" />
-              WhatsApp
-            </a>
-          </div>
+            <span className="inline-flex items-center gap-1 text-zari-bright">
+              Checkout <ArrowRight className="h-4 w-4" />
+            </span>
+          </button>
         </div>
-      </div>
+      )}
     </div>
   )
 }

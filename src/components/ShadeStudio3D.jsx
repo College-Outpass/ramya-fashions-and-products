@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react'
-import { MessageCircle, Plus, Sparkles, Eye, Rotate3d } from 'lucide-react'
+import { Plus, Sparkles, Eye, Rotate3d, ShoppingBag } from 'lucide-react'
 import Tilt3DCard from './Tilt3DCard'
-import { SAREE_SHADES, STORE_CONFIG, formatINR, buildWhatsAppUrl } from '../data/sarees'
+import { SAREE_SHADES, STORE_CONFIG, formatINR } from '../data/sarees'
 
-export default function ShadeStudio3D({ selectedSaree, onSelectSaree, onAddToBag, onInspect }) {
+export default function ShadeStudio3D({ selectedSaree, onSelectSaree, onAddToBag, onBuyNow, onInspect }) {
   const [activeView, setActiveView] = useState('flat')
   const [isTransitioning, setIsTransitioning] = useState(false)
 
@@ -216,16 +216,16 @@ export default function ShadeStudio3D({ selectedSaree, onSelectSaree, onAddToBag
             </div>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <a
-                href={buildWhatsAppUrl(waMessage)}
-                target="_blank"
-                rel="noreferrer"
+              <button
+                type="button"
+                onClick={() => onBuyNow(selectedSaree)}
                 className="flex flex-1 items-center justify-center gap-2 rounded-full bg-emerald-silk px-7 py-4 text-sm font-bold text-ivory-pure shadow-xl shadow-emerald-silk/20 transition hover:scale-[1.02] hover:bg-emerald-deep"
               >
-                <MessageCircle className="h-4 w-4 text-zari-bright" />
-                Order This Shade on WhatsApp
-              </a>
+                <ShoppingBag className="h-4 w-4 text-zari-bright" />
+                Buy Now — Online Checkout
+              </button>
               <button
+                type="button"
                 onClick={() => onAddToBag(selectedSaree)}
                 className="flex items-center justify-center gap-2 rounded-full border-2 border-espresso bg-transparent px-6 py-4 text-sm font-bold text-espresso transition hover:bg-espresso hover:text-ivory-pure"
               >

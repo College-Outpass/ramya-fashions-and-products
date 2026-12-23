@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
-import { X, MessageCircle, Plus, ChevronLeft, ChevronRight } from 'lucide-react'
-import { STORE_CONFIG, formatINR, buildWhatsAppUrl } from '../data/sarees'
+import { X, ShoppingBag, Plus, ChevronLeft, ChevronRight } from 'lucide-react'
+import { STORE_CONFIG, formatINR } from '../data/sarees'
 
-export default function LightboxModal({ saree, onClose, onAddToBag }) {
+export default function LightboxModal({ saree, onClose, onAddToBag, onBuyNow }) {
   const views = saree
     ? [
         { label: 'Flat-Lay', src: saree.image },
@@ -183,15 +183,17 @@ export default function LightboxModal({ saree, onClose, onAddToBag }) {
                 <Plus className="h-4 w-4" />
                 Add to Bag
               </button>
-              <a
-                href={buildWhatsAppUrl(waMessage)}
-                target="_blank"
-                rel="noreferrer"
+              <button
+                type="button"
+                onClick={() => {
+                  onBuyNow?.(saree)
+                  onClose()
+                }}
                 className="flex flex-1 items-center justify-center gap-2 rounded-full bg-emerald-silk px-4 py-2.5 text-sm font-bold text-ivory-pure shadow-lg transition hover:bg-emerald-deep"
               >
-                <MessageCircle className="h-4 w-4 text-zari-bright" />
-                Order Now
-              </a>
+                <ShoppingBag className="h-4 w-4 text-zari-bright" />
+                Buy Now
+              </button>
             </div>
           </div>
         </div>

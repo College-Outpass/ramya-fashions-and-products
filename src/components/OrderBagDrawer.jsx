@@ -168,15 +168,6 @@ export default function OrderBagDrawer({
             >
               Proceed to Razorpay Checkout
             </button>
-            <a
-              href={buildWhatsAppUrl(buildOrderMessage())}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-full border border-espresso/20 bg-ivory px-6 py-2.5 text-xs font-bold text-espresso transition hover:bg-ivory-warm"
-            >
-              <MessageCircle className="h-3.5 w-3.5 text-emerald-silk" />
-              Or Order via WhatsApp
-            </a>
             <button
               onClick={onClear}
               className="mt-2.5 w-full text-center text-xs font-medium text-espresso-muted transition hover:text-espresso"
