@@ -3,7 +3,7 @@ export const STORE_CONFIG = {
   shortName: 'Ramya',
   tagline: 'Draped in Grand Zari. Priced Direct from Manufacturer.',
   collectionName: 'Kubera Soft Silk Sarees',
-  collectionTag: 'Uniform Collection · Party Wear',
+  collectionTag: 'Soft Silk · Party Wear',
   mrp: 1500,
   offerPrice: 950,
   shippingNote: '+ Shipping',
@@ -185,22 +185,13 @@ export const SAREE_SHADES = [
 
 export const CATEGORIES = [
   {
-    id: 'kubera-silk',
-    name: 'Kubera Soft Silk',
-    subtitle: '12 Shades · ₹950',
+    id: 'soft-silk',
+    name: 'Soft Silk',
+    subtitle: 'Kubera Silk · 12 Shades',
     image: '/sarees/1.jpeg',
     status: 'live',
     target: '#collection',
     badge: 'Live Now',
-  },
-  {
-    id: 'uniform-bulk',
-    name: 'Uniform Collection',
-    subtitle: 'Bulk Group Orders',
-    image: '/sarees/3.jpeg',
-    status: 'live',
-    target: '#craft',
-    badge: 'Bulk Ready',
   },
   {
     id: 'kanchipuram',
@@ -225,14 +216,6 @@ export const CATEGORIES = [
     image: '/sarees/10.jpeg',
     status: 'soon',
     badge: 'Coming Soon',
-  },
-  {
-    id: '3d-products',
-    name: '3D Products',
-    subtitle: 'Phase 2 Launch',
-    image: '/sarees/9.jpeg',
-    status: 'soon',
-    badge: 'Soon',
   },
 ]
 

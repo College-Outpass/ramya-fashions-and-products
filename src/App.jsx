@@ -136,11 +136,11 @@ export default function App() {
   }, [activeFilter])
 
   const marqueeItems = [
-    'KUBERA SOFT SILK',
+    'SOFT SILK SAREES',
+    'KUBERA SILK COLLECTION',
     'GRAND ZARI PUTTA',
     'RICH CONTRAST PALLU',
     'CONTRAST BLOUSE',
-    'UNIFORM COLLECTION',
     'DIRECT MANUFACTURER PRICE',
     'OFFER ₹950 ONLY',
   ]
@@ -455,7 +455,7 @@ export default function App() {
           <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
             <div>
               <span className="text-xs font-bold uppercase tracking-[0.24em] text-zari-deep">
-                Uniform Collection · {SAREE_SHADES.length} Shades
+                Soft Silk · Kubera Collection · {SAREE_SHADES.length} Shades
               </span>
               <h2 className="mt-2 font-display text-5xl font-bold leading-[0.95] text-espresso md:text-6xl">
                 Every shade, <span className="zari-text italic">direct price.</span>
@@ -624,61 +624,40 @@ export default function App() {
             })}
           </div>
 
-          <div className="mt-14 grid gap-6 md:grid-cols-[1.25fr_0.75fr]">
-            <div className="flex flex-col justify-between rounded-[2rem] border border-zari/35 bg-ivory p-8 text-espresso shadow-2xl">
+          <div className="mt-14">
+            <div className="flex flex-col justify-between rounded-[2rem] border border-zari/35 bg-ivory p-8 text-espresso shadow-2xl md:flex-row md:items-center md:gap-8">
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-silk px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-ivory-pure">
                   <Truck className="h-3.5 w-3.5 text-zari-bright" />
-                  Uniform Bulk Orders Welcome
+                  Bulk &amp; Group Orders Welcome
                 </span>
                 <h3 className="mt-4 font-display text-3xl font-bold leading-tight md:text-4xl">
                   Ordering for a wedding, temple event, or group celebration?
                 </h3>
-                <p className="mt-2 max-w-xl text-sm text-espresso-muted md:text-base">
+                <p className="mt-2 max-w-2xl text-sm text-espresso-muted md:text-base">
                   Add multiple shades or quantities to your Order Bag and send us one WhatsApp
                   message for direct manufacturer bulk pricing &amp; fast dispatch.
                 </p>
               </div>
-              <div className="mt-6 flex flex-wrap gap-3">
+              <div className="mt-6 flex shrink-0 flex-wrap gap-3 md:mt-0 md:flex-col">
                 <a
                   href={buildWhatsAppUrl(
-                    `Hi ${STORE_CONFIG.brandName}! I would like to enquire about *Uniform / Bulk Order* pricing for the *${STORE_CONFIG.collectionName}*.`
+                    `Hi ${STORE_CONFIG.brandName}! I would like to enquire about *Bulk / Group Order* pricing for the *${STORE_CONFIG.collectionName}*.`
                   )}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full bg-emerald-silk px-6 py-3.5 text-sm font-bold text-ivory-pure transition hover:bg-emerald-deep"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-silk px-6 py-3.5 text-sm font-bold text-ivory-pure transition hover:bg-emerald-deep"
                 >
                   <MessageCircle className="h-4 w-4 text-zari-bright" />
-                  Enquire for Bulk Uniforms
+                  Enquire for Bulk Orders
                 </a>
                 <button
                   onClick={() => setBagOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-full border-2 border-espresso px-6 py-3.5 text-sm font-bold text-espresso transition hover:bg-espresso hover:text-ivory-pure"
+                  className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-espresso px-6 py-3.5 text-sm font-bold text-espresso transition hover:bg-espresso hover:text-ivory-pure"
                 >
                   Open Order Bag ({bagCount})
                 </button>
               </div>
-            </div>
-
-            <div className="flex flex-col justify-between rounded-[2rem] border border-zari/30 bg-emerald-deep/90 p-8 backdrop-blur-md">
-              <div>
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-zari-bright text-espresso-deep shadow-lg">
-                  <Box className="h-6 w-6" />
-                </div>
-                <span className="mt-4 inline-block text-[11px] font-bold uppercase tracking-[0.22em] text-zari-bright">
-                  Phase 2 · Coming Soon
-                </span>
-                <h3 className="mt-1 font-display text-3xl font-bold leading-tight text-ivory-pure">
-                  Interactive 3D Products Store
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-ivory-sand/85">
-                  Soon you&apos;ll be able to spin, zoom, and explore our exclusive 3D product
-                  range right here inside this website.
-                </p>
-              </div>
-              <p className="mt-6 text-xs font-semibold uppercase tracking-widest text-ivory-sand/65">
-                Stay tuned · Ramya Fashions &amp; Products
-              </p>
             </div>
           </div>
         </div>
