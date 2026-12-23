@@ -60,11 +60,11 @@ export default function HeroSpotlightDeck({ sarees, onSelectSaree }) {
       }
     }
     if (offset === total - 1) {
-      // Just-exited card physically gliding off-screen and fading out
-      const exitX = direction === 1 ? -135 : 135
-      const exitRot = direction === 1 ? -12 : 12
+      // Subtle, graceful glide & soft fade away
+      const exitX = direction === 1 ? -46 : 46
+      const exitRot = direction === 1 ? -3.5 : 3.5
       return {
-        transform: `translate3d(${exitX}px, -10px, 0px) rotate(${exitRot}deg) scale(0.92)`,
+        transform: `translate3d(${exitX}px, -4px, 0px) rotate(${exitRot}deg) scale(0.96)`,
         opacity: 0,
         zIndex: 40,
         pointerEvents: 'none',
