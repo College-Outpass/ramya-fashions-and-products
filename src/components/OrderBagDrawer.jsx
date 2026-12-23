@@ -115,7 +115,8 @@ export default function OrderBagDrawer({
                         <span className="min-w-6 text-center text-xs font-bold">{qty}</span>
                         <button
                           onClick={() => onUpdateQty(saree.id, qty + 1)}
-                          className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-espresso hover:text-ivory-pure"
+                          disabled={qty >= (saree.stock ?? 10)}
+                          className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-espresso hover:text-ivory-pure disabled:cursor-not-allowed disabled:opacity-35"
                           aria-label="Increase quantity"
                         >
                           <Plus className="h-3 w-3" />

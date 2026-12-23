@@ -106,12 +106,15 @@ export default function LightboxModal({ saree, onClose, onAddToBag }) {
         {/* Details column */}
         <div className="flex flex-col justify-between overflow-y-auto p-5 md:p-7">
           <div>
-            <div className="flex items-center gap-2 pr-8">
+            <div className="flex flex-wrap items-center gap-2 pr-8">
               <span className="rounded-full bg-espresso px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-ivory-pure">
                 {saree.code}
               </span>
               <span className="zari-shimmer rounded-full px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-espresso-deep">
                 Save ₹550
+              </span>
+              <span className="price-num rounded-full border border-espresso/12 bg-ivory-pure px-2.5 py-0.5 text-[11px] font-bold text-emerald-silk">
+                {(saree.stock ?? 0) === 0 ? 'Out of Stock' : `${saree.stock} in stock`}
               </span>
             </div>
 

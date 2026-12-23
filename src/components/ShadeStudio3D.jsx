@@ -111,9 +111,33 @@ export default function ShadeStudio3D({ selectedSaree, onSelectSaree, onAddToBag
           </div>
 
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-soft px-3.5 py-1 text-xs font-bold text-emerald-silk">
-              <Sparkles className="h-3.5 w-3.5" />
-              Direct Manufacturer Price
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-2 rounded-full bg-emerald-soft px-3.5 py-1 text-xs font-bold text-emerald-silk">
+                <Sparkles className="h-3.5 w-3.5" />
+                Direct Manufacturer Price
+              </div>
+              <span
+                className={`price-num inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+                  (selectedSaree.stock ?? 0) === 0
+                    ? 'bg-red-100 text-red-700'
+                    : (selectedSaree.stock ?? 0) <= 3
+                      ? 'bg-amber-100 text-amber-800'
+                      : 'bg-ivory-pure text-espresso-soft border border-espresso/12'
+                }`}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    (selectedSaree.stock ?? 0) === 0
+                      ? 'bg-red-500'
+                      : (selectedSaree.stock ?? 0) <= 3
+                        ? 'bg-amber-500'
+                        : 'bg-emerald-silk'
+                  }`}
+                />
+                {(selectedSaree.stock ?? 0) === 0
+                  ? 'Out of Stock'
+                  : `In Stock · ${selectedSaree.stock} left`}
+              </span>
             </div>
 
             <h3 className="mt-3 font-display text-4xl font-bold leading-tight text-espresso md:text-5xl">

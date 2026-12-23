@@ -37,6 +37,7 @@ export const SAREE_SHADES = [
     modelImage: '/sarees/8.jpeg',
     featured: true,
     badge: 'Signature Look',
+    stock: 10,
     description:
       'Rich lotus-rose soft silk body woven with intricate woven putta motifs, paired with an antique copper-zari bottle green border, grand pallu & matching contrast blouse.',
   },
@@ -49,6 +50,7 @@ export const SAREE_SHADES = [
     borderFamily: 'Green Border',
     image: '/sarees/3.jpeg',
     badge: 'Festive Hit',
+    stock: 10,
     description:
       'Warm festive mustard soft silk adorned with delicate gold zari putta, framed by a classic temple-edge forest green zari border & rich contrast pallu.',
   },
@@ -61,6 +63,7 @@ export const SAREE_SHADES = [
     borderFamily: 'Purple & Magenta',
     image: '/sarees/4.jpeg',
     badge: 'Trending',
+    stock: 10,
     description:
       'Striking peacock teal silk contrasted with vibrant rani magenta temple border, grand zari putta all over & matching woven blouse piece.',
   },
@@ -73,6 +76,7 @@ export const SAREE_SHADES = [
     borderFamily: 'Green Border',
     image: '/sarees/5.jpeg',
     badge: 'Party Wear',
+    stock: 10,
     description:
       'Regal plum body glowing with shimmering gold zari buttas, finished with an earthy olive green temple border and richly woven pallu.',
   },
@@ -85,6 +89,7 @@ export const SAREE_SHADES = [
     borderFamily: 'Blue & Navy',
     image: '/sarees/6.jpeg',
     badge: 'Elegant Choice',
+    stock: 10,
     description:
       'Contemporary slate grey soft silk highlighted by copper-gold zari motifs and a deep midnight navy zari temple border.',
   },
@@ -97,6 +102,7 @@ export const SAREE_SHADES = [
     borderFamily: 'Gold & Warm',
     image: '/sarees/9.jpeg',
     badge: 'Best Seller',
+    stock: 10,
     description:
       'Deep jamun wine silk paired with lustrous marigold gold temple border, classic zari putta across the pleats & contrast blouse.',
   },
@@ -109,6 +115,7 @@ export const SAREE_SHADES = [
     borderFamily: 'Purple & Magenta',
     image: '/sarees/10.jpeg',
     badge: 'Fresh Shade',
+    stock: 10,
     description:
       'Breezy seafoam mint soft silk elevated by a jewel-toned violet purple zari border and ornate temple edging.',
   },
@@ -120,6 +127,7 @@ export const SAREE_SHADES = [
     borderColor: '#13445E',
     borderFamily: 'Blue & Navy',
     image: '/sarees/11.jpeg',
+    stock: 10,
     description:
       'Subtle steel-blue body woven with warm copper-gold putta motifs and paired with a deep peacock blue contrast zari border.',
   },
@@ -132,6 +140,7 @@ export const SAREE_SHADES = [
     borderFamily: 'Green Border',
     image: '/sarees/12.jpeg',
     badge: 'Wedding Pick',
+    stock: 10,
     description:
       'Radiant mehendi lime silk designed for haldi & daytime celebrations, anchored with a rich pine green temple zari border.',
   },
@@ -143,6 +152,7 @@ export const SAREE_SHADES = [
     borderColor: '#0F6A85',
     borderFamily: 'Blue & Navy',
     image: '/sarees/13.jpeg',
+    stock: 10,
     description:
       'Understated sage olive silk accented by luminous gold zari puttas and a vivid ocean teal contrasting border & pallu.',
   },
@@ -155,6 +165,7 @@ export const SAREE_SHADES = [
     borderFamily: 'Purple & Magenta',
     image: '/sarees/14.jpeg',
     badge: 'New Arrival',
+    stock: 10,
     description:
       'Graceful dusty lavender soft silk paired with a rich royal violet temple border, grand zari weave & contrast blouse.',
   },
@@ -166,6 +177,7 @@ export const SAREE_SHADES = [
     borderColor: '#2E2785',
     borderFamily: 'Blue & Navy',
     image: '/sarees/15.jpeg',
+    stock: 10,
     description:
       'Refined smoky lilac silk illuminated by antique gold putta motifs and framed with a bold indigo blue zari border.',
   },

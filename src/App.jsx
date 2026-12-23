@@ -83,16 +83,26 @@ export default function App() {
   }
 
   const handleAddToBag = (saree) => {
+    const maxStock = saree.stock ?? 10
+    if (maxStock <= 0) {
+      showToast(`${saree.name} is currently out of stock`)
+      return
+    }
     setBagItems((prev) => {
       const existing = prev.find((item) => item.saree.id === saree.id)
       if (existing) {
+        if (existing.qty >= maxStock) {
+          showToast(`Only ${maxStock} available for ${saree.name}`)
+          return prev
+        }
+        showToast(`Added ${saree.name} to Order Bag`)
         return prev.map((item) =>
           item.saree.id === saree.id ? { ...item, qty: item.qty + 1 } : item
         )
       }
+      showToast(`Added ${saree.name} to Order Bag`)
       return [...prev, { saree, qty: 1 }]
     })
-    showToast(`Added ${saree.name} to Order Bag`)
   }
 
   const handleUpdateQty = (id, qty) => {
@@ -101,7 +111,15 @@ export default function App() {
       return
     }
     setBagItems((prev) =>
-      prev.map((item) => (item.saree.id === id ? { ...item, qty } : item))
+      prev.map((item) => {
+        if (item.saree.id !== id) return item
+        const maxStock = item.saree.stock ?? 10
+        if (qty > maxStock) {
+          showToast(`Only ${maxStock} in stock for ${item.saree.name}`)
+          return { ...item, qty: maxStock }
+        }
+        return { ...item, qty }
+      })
     )
   }
 
@@ -508,6 +526,13 @@ export default function App() {
                     >
                       {saree.name}
                     </h3>
+                    <p className="price-num mt-1 text-[10px] font-semibold text-emerald-silk sm:text-xs">
+                      {(saree.stock ?? 0) === 0 ? (
+                        <span className="text-red-600">Out of stock</span>
+                      ) : (
+                        `${saree.stock} in stock`
+                      )}
+                    </p>
                   </div>
 
                   <div className="mt-2.5 flex items-center justify-between border-t border-espresso/10 pt-2.5 sm:mt-4 sm:pt-3.5">
