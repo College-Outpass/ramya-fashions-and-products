@@ -861,6 +861,7 @@ export default function App() {
         isOpen={checkoutOpen}
         onClose={() => setCheckoutOpen(false)}
         items={bagItems}
+        onOpenPolicy={(tab) => setPolicyTab(tab)}
         onOrderComplete={() => {
           setBagItems([])
           setCheckoutOpen(false)

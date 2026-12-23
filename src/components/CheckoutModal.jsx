@@ -32,7 +32,7 @@ function loadRazorpayScript() {
   })
 }
 
-export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete }) {
+export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete, onOpenPolicy }) {
   const [step, setStep] = useState('address') // 'address' | 'confirmed'
   const [orderRef] = useState(() => generateOrderRef())
   const [paymentId, setPaymentId] = useState('')
@@ -107,9 +107,7 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete 
       return setError('Please enter a valid 6-digit pincode.')
     }
     if (!policyAccepted) {
-      return setError(
-        'Please accept the Return & Delivery Policy (damage/defect only with uncut unboxing video proof) before paying.'
-      )
+      return setError('Please agree to the Shipping & Return Policy and Terms & Conditions.')
     }
 
     setError('')
@@ -351,8 +349,8 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete 
                 </div>
               </div>
 
-              {/* Mandatory Policy Acceptance Checkbox */}
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-zari/35 bg-ivory-warm/70 p-3 text-left text-[11px] leading-relaxed text-espresso-soft transition hover:border-emerald-silk/50">
+              {/* Clean Short Policy Acceptance Checkbox */}
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-zari/30 bg-ivory-warm/60 px-3.5 py-2.5 text-left text-xs text-espresso-soft transition hover:border-emerald-silk/50">
                 <input
                   type="checkbox"
                   checked={policyAccepted}
@@ -360,15 +358,32 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete 
                     setPolicyAccepted(e.target.checked)
                     if (e.target.checked && error.includes('Policy')) setError('')
                   }}
-                  className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded accent-emerald-silk"
+                  className="h-4 w-4 shrink-0 cursor-pointer rounded accent-emerald-silk"
                 />
                 <span>
-                  I understand and agree to the{' '}
-                  <strong className="text-espresso">Delivery &amp; Return Policy</strong>: delivery
-                  in <strong>5–7 working days</strong>; returns accepted{' '}
-                  <strong>only for damaged/defective products</strong> with a mandatory{' '}
-                  <strong>uncut, unpaused unboxing video</strong> (no returns for dislike or color
-                  variation).
+                  I agree to the{' '}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      onOpenPolicy?.('returns')
+                    }}
+                    className="font-semibold text-emerald-silk underline underline-offset-2 hover:text-emerald-deep"
+                  >
+                    Shipping &amp; Return Policy
+                  </button>{' '}
+                  and{' '}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      onOpenPolicy?.('terms')
+                    }}
+                    className="font-semibold text-emerald-silk underline underline-offset-2 hover:text-emerald-deep"
+                  >
+                    Terms &amp; Conditions
+                  </button>
+                  .
                 </span>
               </label>
 
