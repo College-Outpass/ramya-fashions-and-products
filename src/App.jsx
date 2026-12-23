@@ -198,13 +198,8 @@ export default function App() {
             }}
             className="will-change-transform"
           >
-            <div className="inline-flex items-center gap-2 rounded-full border border-zari/35 bg-ivory-pure/90 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.22em] text-espresso-soft shadow-sm backdrop-blur-sm">
-              <span className="h-2 w-2 rounded-full bg-emerald-silk" />
-              {STORE_CONFIG.collectionTag}
-            </div>
-
             {/* Ornate Royal Brand Signature */}
-            <div className="mt-5 flex items-center gap-3.5">
+            <div className="flex items-center gap-3.5">
               <img
                 src="/brand-logo.jpg"
                 alt="Ramya Fashions Logo"

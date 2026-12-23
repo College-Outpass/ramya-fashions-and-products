@@ -11,12 +11,12 @@ export default function HeroSpotlightDeck({ sarees, onSelectSaree }) {
   const [paused, setPaused] = useState(false)
 
   useEffect(() => {
-    if (paused || sarees.length <= 1) return
+    if (sarees.length <= 1) return
     const timer = setInterval(() => {
       setIndex((prev) => (prev + 1) % sarees.length)
-    }, 3400)
+    }, 2400)
     return () => clearInterval(timer)
-  }, [paused, sarees.length])
+  }, [sarees.length])
 
   const active = sarees[index]
   const next = sarees[(index + 1) % sarees.length]
