@@ -9,7 +9,7 @@ import {
   Loader2,
   Lock,
 } from 'lucide-react'
-import { STORE_CONFIG, formatINR, buildWhatsAppUrl } from '../data/sarees'
+import { STORE_CONFIG, formatINR, calculateShipping, buildWhatsAppUrl } from '../data/sarees'
 
 function generateOrderRef() {
   const d = new Date()
@@ -52,7 +52,7 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete 
 
   const totalQty = items.reduce((sum, item) => sum + item.qty, 0)
   const subtotal = totalQty * STORE_CONFIG.offerPrice
-  const shipping = totalQty > 0 ? STORE_CONFIG.flatShippingFee : 0
+  const shipping = calculateShipping(totalQty)
   const grandTotal = subtotal + shipping
 
   const handleClose = () => {

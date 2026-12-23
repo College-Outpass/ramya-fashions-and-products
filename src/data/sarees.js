@@ -17,8 +17,9 @@ export const STORE_CONFIG = {
   // Direct UPI config (0% fee — replace with your real UPI ID, e.g. '9515189060@ybl' or 'ramyafashions@okaxis')
   upiId: '',
   upiPayeeName: 'Ramya Fashions and Products',
-  // Flat shipping fee in INR (set to 0 if you confirm shipping later on WhatsApp)
-  flatShippingFee: 80,
+  // Flat shipping rule: ₹100 for 1–2 sarees, ₹150 for 3+ sarees
+  shippingFeeUpTo2: 100,
+  shippingFeeAbove2: 150,
   location: 'India · Pan-India Shipping Available',
 }
 
@@ -180,6 +181,11 @@ export const BORDER_FILTERS = [
 
 export function formatINR(amount) {
   return `₹${amount.toLocaleString('en-IN')}`
+}
+
+export function calculateShipping(totalQty) {
+  if (totalQty <= 0) return 0
+  return totalQty > 2 ? STORE_CONFIG.shippingFeeAbove2 : STORE_CONFIG.shippingFeeUpTo2
 }
 
 export function buildWhatsAppUrl(message) {

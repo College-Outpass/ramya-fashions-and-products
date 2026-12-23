@@ -1,5 +1,5 @@
 import { X, Plus, Minus, Trash2, MessageCircle, ShoppingBag } from 'lucide-react'
-import { STORE_CONFIG, formatINR, buildWhatsAppUrl } from '../data/sarees'
+import { STORE_CONFIG, formatINR, calculateShipping, buildWhatsAppUrl } from '../data/sarees'
 
 export default function OrderBagDrawer({
   isOpen,
@@ -16,6 +16,7 @@ export default function OrderBagDrawer({
   const totalOffer = totalQty * STORE_CONFIG.offerPrice
   const totalMrp = totalQty * STORE_CONFIG.mrp
   const totalSavings = totalMrp - totalOffer
+  const shipping = calculateShipping(totalQty)
 
   const buildOrderMessage = () => {
     const lines = [
@@ -147,14 +148,13 @@ export default function OrderBagDrawer({
                 <span>Manufacturer Offer Savings</span>
                 <span>− {formatINR(totalSavings)}</span>
               </div>
+              <div className="flex justify-between text-espresso-muted">
+                <span>Shipping ({totalQty > 2 ? '3+ sarees' : '1–2 sarees'})</span>
+                <span className="price-num font-semibold text-espresso">{formatINR(shipping)}</span>
+              </div>
               <div className="flex justify-between pt-2 text-lg font-bold text-espresso">
                 <span>Payable Total</span>
-                <span className="price-num">
-                  {formatINR(totalOffer)}{' '}
-                  <span className="text-xs font-normal text-espresso-muted">
-                    {STORE_CONFIG.shippingNote}
-                  </span>
-                </span>
+                <span className="price-num">{formatINR(totalOffer + shipping)}</span>
               </div>
             </div>
 

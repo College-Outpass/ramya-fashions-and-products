@@ -14,7 +14,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { items = [], customer = {}, shippingFee = 80, receipt } = req.body || {}
+    const { items = [], customer = {}, receipt } = req.body || {}
     const UNIT_PRICE_INR = 950 // Authoritative server-side offer price
 
     const totalQty = items.reduce((sum, item) => sum + Math.max(0, Number(item.qty) || 0), 0)
@@ -22,7 +22,8 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Your order bag is empty.' })
     }
 
-    const safeShipping = Number(shippingFee) >= 0 ? Number(shippingFee) : 80
+    // Authoritative server-side shipping: ₹100 for 1–2 sarees, ₹150 for 3+ sarees
+    const safeShipping = totalQty > 2 ? 150 : 100
     const totalInr = totalQty * UNIT_PRICE_INR + safeShipping
     const amountPaise = Math.round(totalInr * 100)
 
