@@ -32,20 +32,39 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const { code, stock } = req.body || {}
-      if (!code) return res.status(400).json({ error: 'code required' })
-      const safeStock = Math.max(0, Math.floor(Number(stock) || 0))
+      const { code, stock, items } = req.body || {}
+      // Support both bulk array upload ({ items: [{ code, stock }, ...] }) and single update
+      const batch = Array.isArray(items)
+        ? items
+            .filter((i) => i && i.code)
+            .map((i) => ({
+              code: String(i.code).trim().toUpperCase(),
+              stock: Math.max(0, Math.floor(Number(i.stock) || 0)),
+              updated_at: new Date().toISOString(),
+            }))
+        : code
+          ? [
+              {
+                code: String(code).trim().toUpperCase(),
+                stock: Math.max(0, Math.floor(Number(stock) || 0)),
+                updated_at: new Date().toISOString(),
+              },
+            ]
+          : []
+
+      if (batch.length === 0) return res.status(400).json({ error: 'code or items required' })
+
       const r = await fetch(`${supabaseUrl}/rest/v1/stock_overrides`, {
         method: 'POST',
         headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=representation' },
-        body: JSON.stringify({
-          code: String(code),
-          stock: safeStock,
-          updated_at: new Date().toISOString(),
-        }),
+        body: JSON.stringify(batch),
       })
       const data = await r.json()
-      return res.status(r.ok ? 200 : r.status).json({ configured: true, code, stock: safeStock, data })
+      return res.status(r.ok ? 200 : r.status).json({
+        configured: true,
+        updated: batch.length,
+        data,
+      })
     }
 
     if (req.method === 'PATCH') {

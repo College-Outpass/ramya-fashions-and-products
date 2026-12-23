@@ -71,13 +71,16 @@ export default function App() {
     [liveSarees, selectedSaree.id]
   )
 
-  // Support direct #admin bookmark URL + load live stock from /api/stock
+  // Support direct /admin OR #admin bookmark URL + load live stock from /api/stock
   useEffect(() => {
-    const checkHash = () => {
-      if (window.location.hash === '#admin') setAdminOpen(true)
+    const checkAdminRoute = () => {
+      if (window.location.hash === '#admin' || window.location.pathname === '/admin') {
+        setAdminOpen(true)
+      }
     }
-    checkHash()
-    window.addEventListener('hashchange', checkHash)
+    checkAdminRoute()
+    window.addEventListener('hashchange', checkAdminRoute)
+    window.addEventListener('popstate', checkAdminRoute)
 
     fetch('/api/stock')
       .then((r) => (r.ok ? r.json() : null))
@@ -88,7 +91,10 @@ export default function App() {
       })
       .catch(() => {})
 
-    return () => window.removeEventListener('hashchange', checkHash)
+    return () => {
+      window.removeEventListener('hashchange', checkAdminRoute)
+      window.removeEventListener('popstate', checkAdminRoute)
+    }
   }, [])
 
   // Record page view once per load & sync Google OAuth session if signed in
@@ -983,8 +989,8 @@ export default function App() {
         isOpen={adminOpen}
         onClose={() => {
           setAdminOpen(false)
-          if (window.location.hash === '#admin') {
-            window.history.replaceState(null, '', window.location.pathname)
+          if (window.location.hash === '#admin' || window.location.pathname === '/admin') {
+            window.history.replaceState(null, '', '/')
           }
         }}
         stockMap={stockMap}

@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import * as XLSX from 'xlsx'
 import {
-  X,
+  ArrowLeft,
   BarChart3,
   Package,
   Layers,
@@ -13,6 +14,9 @@ import {
   RefreshCw,
   Plus,
   Minus,
+  Download,
+  Upload,
+  FileSpreadsheet,
 } from 'lucide-react'
 import { SAREE_SHADES, formatINR } from '../data/sarees'
 import { COURIERS, ORDER_STATUSES, buildCustomerTrackingWhatsApp } from '../data/couriers'
@@ -40,6 +44,8 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
   const [draftStock, setDraftStock] = useState({})
   const [loading, setLoading] = useState(false)
   const [savedNotice, setSavedNotice] = useState('')
+  const [bulkStatus, setBulkStatus] = useState('')
+  const fileInputRef = useRef(null)
 
   useEffect(() => {
     if (!isOpen || !authed) return
@@ -111,7 +117,7 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
 
   const flashNotice = (msg) => {
     setSavedNotice(msg)
-    setTimeout(() => setSavedNotice(''), 2400)
+    setTimeout(() => setSavedNotice(''), 3000)
   }
 
   const handleAuth = (e) => {
@@ -162,65 +168,152 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
     }
   }
 
+  // Download pre-filled Excel (.xlsx) stock template
+  const handleDownloadTemplate = () => {
+    const rows = SAREE_SHADES.map((s) => ({
+      code: s.code,
+      name: s.name,
+      category: 'Soft Silk - Kubera',
+      stock: Number.isFinite(draftStock[s.code]) ? draftStock[s.code] : s.stock,
+      offer_price: 950,
+    }))
+    const ws = XLSX.utils.json_to_sheet(rows)
+    ws['!cols'] = [{ wch: 10 }, { wch: 32 }, { wch: 22 }, { wch: 10 }, { wch: 12 }]
+    const wb = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(wb, ws, 'Stock')
+    XLSX.writeFile(wb, 'ramya-fashions-stock-template.xlsx')
+  }
+
+  // Upload Excel (.xlsx / .xls / .csv) and batch-update stock in Supabase
+  const handleExcelUpload = async (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setBulkStatus('Reading Excel file...')
+
+    try {
+      const buf = await file.arrayBuffer()
+      const wb = XLSX.read(buf, { type: 'array' })
+      const sheet = wb.Sheets[wb.SheetNames[0]]
+      const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' })
+
+      const updates = []
+      rows.forEach((row) => {
+        // Case-insensitive lookup for code & stock columns
+        const keys = Object.keys(row)
+        const codeKey = keys.find((k) => k.trim().toLowerCase() === 'code' || k.trim().toLowerCase() === 'sku')
+        const stockKey = keys.find((k) => k.trim().toLowerCase() === 'stock' || k.trim().toLowerCase() === 'qty' || k.trim().toLowerCase() === 'quantity')
+        if (!codeKey || !stockKey) return
+        const code = String(row[codeKey]).trim().toUpperCase()
+        const qty = Math.max(0, Math.floor(Number(row[stockKey])))
+        if (code && Number.isFinite(qty)) {
+          updates.push({ code, stock: qty })
+        }
+      })
+
+      if (updates.length === 0) {
+        setBulkStatus('No valid rows found. Make sure your sheet has "code" and "stock" columns.')
+        e.target.value = ''
+        return
+      }
+
+      // Apply immediately in UI
+      const nextDraft = { ...draftStock }
+      const nextMap = { ...stockMap }
+      updates.forEach((u) => {
+        nextDraft[u.code] = u.stock
+        nextMap[u.code] = u.stock
+      })
+      setDraftStock(nextDraft)
+      onStockChange?.(nextMap)
+
+      // Batch save to Supabase cloud
+      await fetch('/api/stock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: updates }),
+      })
+
+      setBulkStatus(`Updated ${updates.length} sarees from ${file.name}!`)
+      flashNotice(`Bulk updated ${updates.length} items from Excel!`)
+    } catch {
+      setBulkStatus('Could not read file. Please upload a valid .xlsx or .csv file.')
+    } finally {
+      e.target.value = ''
+    }
+  }
+
   const localTop = Object.entries(analytics.sareeViews || {})
     .map(([code, v]) => ({ code, name: v.name, count: v.count }))
     .sort((a, b) => b.count - a.count)
-    .slice(0, 6)
+    .slice(0, 8)
 
   const topSarees = cloudTopSarees.length > 0 ? cloudTopSarees : localTop
   const maxView = Math.max(1, ...topSarees.map((s) => s.count))
   const recentFeed = cloudRecent.length > 0 ? cloudRecent : analytics.events || []
 
   return (
-    <div className="fixed inset-0 z-[96] flex items-center justify-center p-3 sm:p-5">
-      <div className="absolute inset-0 bg-espresso-deep/80 backdrop-blur-md" onClick={onClose} />
-
-      <div className="relative z-10 flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-[2rem] border border-zari/35 bg-ivory text-espresso shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-espresso/10 bg-espresso px-5 py-4 text-ivory-pure sm:px-6">
-          <div>
-            <h2 className="font-brand text-lg font-bold tracking-[0.1em] text-zari-soft">
-              RAMYA ADMIN
-            </h2>
-            <p className="text-[11px] text-ivory-sand/75">
-              Live Analytics · Orders · Courier Tracking · Live Stock
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {authed && (
-              <button
-                onClick={refreshData}
-                className="flex h-9 items-center gap-1.5 rounded-full border border-ivory/20 px-3 text-[11px] font-bold text-ivory-pure transition hover:border-zari-bright hover:text-zari-bright"
-                title="Refresh live data"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-                <span className="hidden sm:inline">Refresh</span>
-              </button>
-            )}
-            <button
-              onClick={onClose}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-ivory/20 text-ivory-pure transition hover:bg-zari-bright hover:text-espresso-deep"
-              aria-label="Close admin"
-            >
-              <X className="h-4 w-4" />
-            </button>
+    <div className="fixed inset-0 z-[96] flex flex-col bg-ivory text-espresso">
+      {/* Full-Screen Top Bar */}
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-zari/25 bg-espresso px-4 py-3.5 text-ivory-pure sm:px-8">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 rounded-full border border-ivory/25 px-3 py-1.5 text-xs font-bold text-ivory-pure transition hover:border-zari-bright hover:text-zari-bright"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Store
+          </button>
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/brand-logo.jpg"
+              alt="Ramya Fashions"
+              className="hidden h-9 w-9 rounded-full object-cover ring-1 ring-zari-bright sm:block"
+            />
+            <div>
+              <h1 className="font-brand text-base font-bold tracking-[0.12em] text-zari-soft sm:text-lg">
+                RAMYA ADMIN
+              </h1>
+              <p className="hidden text-[10px] text-ivory-sand/75 sm:block">
+                Full-Screen Store Dashboard · Analytics · Orders · Excel Stock Upload
+              </p>
+            </div>
           </div>
         </div>
 
-        {!authed ? (
+        <div className="flex items-center gap-2">
+          {savedNotice && (
+            <span className="hidden rounded-full bg-emerald-silk px-3 py-1 text-xs font-bold text-zari-soft md:inline-block">
+              {savedNotice}
+            </span>
+          )}
+          {authed && (
+            <button
+              onClick={refreshData}
+              className="inline-flex items-center gap-1.5 rounded-full border border-ivory/25 px-3.5 py-2 text-xs font-bold text-ivory-pure transition hover:border-zari-bright hover:text-zari-bright"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
+          )}
+        </div>
+      </header>
+
+      {!authed ? (
+        <div className="flex flex-1 items-center justify-center p-6">
           <form
             onSubmit={handleAuth}
-            className="mx-auto flex w-full max-w-sm flex-col gap-3 p-8 text-center"
+            className="flex w-full max-w-sm flex-col gap-3.5 rounded-[2rem] border border-zari/30 bg-ivory-pure p-8 text-center shadow-xl"
           >
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-soft text-emerald-silk">
-              <Lock className="h-5 w-5" />
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-soft text-emerald-silk">
+              <Lock className="h-6 w-6" />
             </div>
-            <h3 className="font-display text-2xl font-bold text-espresso">Admin Login</h3>
+            <h2 className="font-display text-3xl font-bold text-espresso">Admin Login</h2>
             <p className="text-xs text-espresso-muted">
-              Enter your admin password to view live analytics, update stock, and dispatch orders.
+              Sign in to manage live analytics, customer orders, courier tracking &amp; Excel bulk
+              stock updates.
             </p>
             {authError && (
-              <p className="rounded-lg bg-red-50 py-1.5 text-xs font-semibold text-red-700">
+              <p className="rounded-xl bg-red-50 py-2 text-xs font-semibold text-red-700">
                 {authError}
               </p>
             )}
@@ -229,52 +322,54 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Admin password"
-              className="rounded-full border border-espresso/20 bg-ivory-pure px-4 py-2.5 text-center text-sm outline-none focus:border-emerald-silk"
+              className="rounded-full border border-espresso/20 bg-ivory px-4 py-3 text-center text-sm outline-none focus:border-emerald-silk focus:ring-2 focus:ring-emerald-silk/15"
             />
             <button
               type="submit"
-              className="rounded-full bg-emerald-silk py-3 text-sm font-bold text-ivory-pure hover:bg-emerald-deep"
+              className="rounded-full bg-emerald-silk py-3 text-sm font-bold text-ivory-pure shadow-lg hover:bg-emerald-deep"
             >
-              Unlock Dashboard
+              Open Full-Screen Dashboard
             </button>
           </form>
-        ) : (
-          <>
-            {/* Tabs */}
-            <div className="flex flex-wrap items-center gap-2 border-b border-espresso/10 bg-ivory-warm px-5 py-3">
-              {[
-                { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-                { id: 'orders', label: `Orders (${orders.length})`, icon: Package },
-                { id: 'stock', label: 'Live Stock', icon: Layers },
-              ].map((t) => {
-                const Icon = t.icon
-                return (
-                  <button
-                    key={t.id}
-                    onClick={() => setTab(t.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition ${
-                      tab === t.id
-                        ? 'bg-emerald-silk text-ivory-pure shadow'
-                        : 'bg-ivory-pure text-espresso-soft hover:text-espresso'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    {t.label}
-                  </button>
-                )
-              })}
+        </div>
+      ) : (
+        <div className="flex flex-1 flex-col overflow-hidden">
+          {/* Navigation Tabs */}
+          <nav className="flex shrink-0 flex-wrap items-center gap-2 border-b border-espresso/10 bg-ivory-warm px-4 py-3 sm:px-8">
+            {[
+              { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+              { id: 'orders', label: `Orders (${orders.length})`, icon: Package },
+              { id: 'stock', label: 'Stock & Excel Upload', icon: Layers },
+            ].map((t) => {
+              const Icon = t.icon
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => setTab(t.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition ${
+                    tab === t.id
+                      ? 'bg-emerald-silk text-ivory-pure shadow-md'
+                      : 'bg-ivory-pure text-espresso-soft hover:text-espresso'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {t.label}
+                </button>
+              )
+            })}
+            {savedNotice && (
+              <span className="ml-auto rounded-full bg-emerald-soft px-3 py-1 text-xs font-bold text-emerald-silk md:hidden">
+                {savedNotice}
+              </span>
+            )}
+          </nav>
 
-              {savedNotice && (
-                <span className="ml-auto rounded-full bg-emerald-soft px-3 py-1 text-xs font-bold text-emerald-silk">
-                  {savedNotice}
-                </span>
-              )}
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+          {/* Main Full-Screen Workspace */}
+          <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 sm:py-8">
+            <div className="mx-auto max-w-6xl">
               {tab === 'analytics' && (
                 <div className="space-y-6">
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                     {[
                       { label: 'Page Views', val: analytics.pageViews, icon: Eye },
                       { label: 'Saree Views', val: analytics.productViews, icon: Layers },
@@ -286,29 +381,29 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
                       return (
                         <div
                           key={stat.label}
-                          className="rounded-2xl border border-zari/25 bg-ivory-pure p-3.5 shadow-sm"
+                          className="rounded-2xl border border-zari/25 bg-ivory-pure p-5 shadow-sm"
                         >
                           <Icon className="h-4 w-4 text-emerald-silk" />
-                          <p className="price-num mt-2 text-2xl font-extrabold text-espresso">
+                          <p className="price-num mt-2 text-3xl font-extrabold text-espresso">
                             {stat.val}
                           </p>
-                          <p className="text-[11px] font-medium text-espresso-muted">{stat.label}</p>
+                          <p className="text-xs font-medium text-espresso-muted">{stat.label}</p>
                         </div>
                       )
                     })}
                   </div>
 
-                  <div className="grid gap-5 md:grid-cols-2">
-                    <div className="rounded-2xl border border-espresso/10 bg-ivory-pure p-5">
-                      <h3 className="font-display text-xl font-bold text-espresso">
+                  <div className="grid gap-6 lg:grid-cols-2">
+                    <div className="rounded-3xl border border-espresso/10 bg-ivory-pure p-6 shadow-sm">
+                      <h2 className="font-display text-2xl font-bold text-espresso">
                         Top Viewed Sarees
-                      </h3>
+                      </h2>
                       {topSarees.length === 0 ? (
-                        <p className="mt-2 text-xs text-espresso-muted">
-                          Browse or click any saree to start tracking product views live!
+                        <p className="mt-3 text-sm text-espresso-muted">
+                          Browse or tap any saree to start tracking product views live!
                         </p>
                       ) : (
-                        <div className="mt-4 space-y-3">
+                        <div className="mt-4 space-y-3.5">
                           {topSarees.map((s) => (
                             <div key={s.code}>
                               <div className="mb-1 flex justify-between text-xs font-semibold">
@@ -316,10 +411,10 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
                                   {s.code} — {s.name}
                                 </span>
                                 <span className="price-num shrink-0 text-emerald-silk">
-                                  {s.count} views
+                                  {s.count} {s.count === 1 ? 'view' : 'views'}
                                 </span>
                               </div>
-                              <div className="h-2 overflow-hidden rounded-full bg-ivory-warm">
+                              <div className="h-2.5 overflow-hidden rounded-full bg-ivory-warm">
                                 <div
                                   className="h-full rounded-full bg-emerald-silk"
                                   style={{ width: `${Math.round((s.count / maxView) * 100)}%` }}
@@ -331,20 +426,20 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
                       )}
                     </div>
 
-                    <div className="rounded-2xl border border-espresso/10 bg-ivory-pure p-5">
-                      <h3 className="font-display text-xl font-bold text-espresso">
+                    <div className="rounded-3xl border border-espresso/10 bg-ivory-pure p-6 shadow-sm">
+                      <h2 className="font-display text-2xl font-bold text-espresso">
                         Recent Activity
-                      </h3>
+                      </h2>
                       {recentFeed.length === 0 ? (
-                        <p className="mt-2 text-xs text-espresso-muted">
+                        <p className="mt-3 text-sm text-espresso-muted">
                           Activity events will appear here as shoppers browse your site.
                         </p>
                       ) : (
-                        <div className="mt-3 max-h-60 space-y-2 overflow-y-auto pr-1 text-xs">
-                          {recentFeed.slice(0, 15).map((ev, i) => (
+                        <div className="mt-4 max-h-80 space-y-2 overflow-y-auto pr-1 text-xs">
+                          {recentFeed.slice(0, 25).map((ev, i) => (
                             <div
                               key={i}
-                              className="flex items-center justify-between gap-2 rounded-xl bg-ivory-warm/70 px-3 py-2"
+                              className="flex items-center justify-between gap-2 rounded-xl bg-ivory-warm/70 px-3.5 py-2.5"
                             >
                               <div className="min-w-0">
                                 <span className="font-bold text-espresso">
@@ -356,7 +451,7 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
                                   </span>
                                 )}
                               </div>
-                              <span className="price-num shrink-0 text-[10px] text-espresso-muted">
+                              <span className="price-num shrink-0 text-[11px] text-espresso-muted">
                                 {ev.ts
                                   ? new Date(ev.ts).toLocaleTimeString('en-IN', {
                                       hour: '2-digit',
@@ -376,46 +471,53 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
               {tab === 'orders' && (
                 <div className="space-y-4">
                   {orders.length === 0 ? (
-                    <p className="py-10 text-center text-sm text-espresso-muted">
-                      No orders recorded yet. Once a customer completes Razorpay checkout, their
-                      order appears right here to assign DTDC / ST Courier / Professional Courier
-                      tracking!
-                    </p>
+                    <div className="rounded-3xl border border-espresso/10 bg-ivory-pure py-14 text-center">
+                      <p className="font-display text-2xl font-bold text-espresso">
+                        No orders yet
+                      </p>
+                      <p className="mx-auto mt-1 max-w-md text-sm text-espresso-muted">
+                        Completed Razorpay orders will appear here so you can assign DTDC / ST
+                        Courier / The Professional Couriers tracking IDs and send updates on
+                        WhatsApp!
+                      </p>
+                    </div>
                   ) : (
                     orders.map((order) => (
                       <div
                         key={order.order_ref}
-                        className="rounded-2xl border border-zari/30 bg-ivory-pure p-4 shadow-sm"
+                        className="rounded-3xl border border-zari/30 bg-ivory-pure p-5 shadow-sm"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2 border-b border-espresso/10 pb-3">
                           <div>
-                            <p className="price-num font-bold text-espresso">{order.order_ref}</p>
+                            <p className="price-num text-base font-bold text-espresso">
+                              {order.order_ref}
+                            </p>
                             <p className="text-xs font-semibold text-espresso-soft">
                               {order.customer_name} · {order.customer_phone}
                             </p>
-                            <p className="text-[11px] text-espresso-muted">
+                            <p className="text-xs text-espresso-muted">
                               {order.address}, {order.city}, {order.state} - {order.pincode}
                             </p>
                           </div>
                           <div className="text-right">
-                            <p className="price-num text-base font-extrabold text-emerald-silk">
+                            <p className="price-num text-lg font-extrabold text-emerald-silk">
                               {formatINR(order.total || 0)}
                             </p>
                             {order.razorpay_payment_id && (
-                              <p className="price-num text-[10px] text-espresso-muted">
+                              <p className="price-num text-[11px] text-espresso-muted">
                                 {order.razorpay_payment_id}
                               </p>
                             )}
                           </div>
                         </div>
 
-                        <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+                        <div className="mt-4 grid gap-3 sm:grid-cols-3">
                           <select
                             value={order.status || 'Confirmed'}
                             onChange={(e) =>
                               handleOrderField(order.order_ref, 'status', e.target.value)
                             }
-                            className="rounded-xl border border-espresso/15 bg-ivory px-3 py-2 text-xs font-semibold outline-none focus:border-emerald-silk"
+                            className="rounded-xl border border-espresso/15 bg-ivory px-3.5 py-2.5 text-xs font-semibold outline-none focus:border-emerald-silk"
                           >
                             {ORDER_STATUSES.map((st) => (
                               <option key={st} value={st}>
@@ -429,7 +531,7 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
                             onChange={(e) =>
                               handleOrderField(order.order_ref, 'courier_name', e.target.value)
                             }
-                            className="rounded-xl border border-espresso/15 bg-ivory px-3 py-2 text-xs font-semibold outline-none focus:border-emerald-silk"
+                            className="rounded-xl border border-espresso/15 bg-ivory px-3.5 py-2.5 text-xs font-semibold outline-none focus:border-emerald-silk"
                           >
                             <option value="">Select Courier...</option>
                             {COURIERS.map((c) => (
@@ -446,14 +548,14 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
                               handleOrderField(order.order_ref, 'tracking_id', e.target.value)
                             }
                             placeholder="Tracking / AWB Number"
-                            className="price-num rounded-xl border border-espresso/15 bg-ivory px-3 py-2 text-xs font-semibold outline-none focus:border-emerald-silk"
+                            className="price-num rounded-xl border border-espresso/15 bg-ivory px-3.5 py-2.5 text-xs font-semibold outline-none focus:border-emerald-silk"
                           />
                         </div>
 
-                        <div className="mt-3 flex flex-wrap gap-2">
+                        <div className="mt-4 flex flex-wrap gap-2">
                           <button
                             onClick={() => handleSaveOrder(order)}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-espresso px-4 py-2 text-xs font-bold text-ivory-pure hover:bg-emerald-silk"
+                            className="inline-flex items-center gap-1.5 rounded-full bg-espresso px-5 py-2.5 text-xs font-bold text-ivory-pure hover:bg-emerald-silk"
                           >
                             <Save className="h-3.5 w-3.5" />
                             Save Courier Update
@@ -462,7 +564,7 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
                             href={buildCustomerTrackingWhatsApp(order)}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 rounded-full bg-emerald-silk px-4 py-2 text-xs font-bold text-ivory-pure hover:bg-emerald-deep"
+                            className="inline-flex items-center gap-1.5 rounded-full bg-emerald-silk px-5 py-2.5 text-xs font-bold text-ivory-pure hover:bg-emerald-deep"
                           >
                             <MessageCircle className="h-3.5 w-3.5 text-zari-bright" />
                             Send Tracking to Customer WhatsApp
@@ -475,19 +577,65 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
               )}
 
               {tab === 'stock' && (
-                <div className="space-y-3">
-                  <p className="text-xs text-espresso-muted">
-                    Update stock counts below and tap <strong>Save</strong> — changes sync across
-                    all customers&apos; phones via Supabase (set <strong>0</strong> to mark Sold
-                    Out).
-                  </p>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="space-y-6">
+                  {/* Excel Bulk Stock Upload Card */}
+                  <div className="flex flex-col justify-between gap-4 rounded-3xl border border-zari/40 bg-gradient-to-br from-ivory-pure via-ivory-warm to-ivory-pure p-6 shadow-sm md:flex-row md:items-center">
+                    <div className="flex items-start gap-3.5">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-silk text-zari-bright">
+                        <FileSpreadsheet className="h-6 w-6" />
+                      </div>
+                      <div>
+                        <h2 className="font-display text-2xl font-bold text-espresso">
+                          Bulk Stock Upload via Excel
+                        </h2>
+                        <p className="mt-0.5 text-xs text-espresso-muted">
+                          Download the Excel template, update the <strong>stock</strong> column for
+                          all sarees at once, and upload your <strong>.xlsx</strong> or{' '}
+                          <strong>.csv</strong> file to sync straight to Supabase!
+                        </p>
+                        {bulkStatus && (
+                          <p className="mt-2 inline-block rounded-full bg-emerald-soft px-3 py-1 text-xs font-bold text-emerald-silk">
+                            {bulkStatus}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={handleDownloadTemplate}
+                        className="inline-flex items-center gap-1.5 rounded-full border-2 border-espresso px-4 py-2.5 text-xs font-bold text-espresso transition hover:bg-espresso hover:text-ivory-pure"
+                      >
+                        <Download className="h-4 w-4" />
+                        Download Template (.xlsx)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-emerald-silk px-5 py-2.5 text-xs font-bold text-ivory-pure shadow-md transition hover:bg-emerald-deep"
+                      >
+                        <Upload className="h-4 w-4 text-zari-bright" />
+                        Upload Excel / CSV
+                      </button>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept=".xlsx,.xls,.csv"
+                        onChange={handleExcelUpload}
+                        className="hidden"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Individual Live Stock Cards */}
+                  <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                     {SAREE_SHADES.map((s) => {
                       const val = Number.isFinite(draftStock[s.code]) ? draftStock[s.code] : s.stock
                       return (
                         <div
                           key={s.id}
-                          className="flex flex-col gap-2.5 rounded-2xl border border-espresso/10 bg-ivory-pure p-3"
+                          className="flex flex-col gap-2.5 rounded-2xl border border-espresso/10 bg-ivory-pure p-3.5 shadow-sm"
                         >
                           <div className="flex items-center gap-3">
                             <img
@@ -548,7 +696,7 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
                             <button
                               type="button"
                               onClick={() => handleSaveStock(s.code)}
-                              className="inline-flex items-center gap-1 rounded-full bg-emerald-silk px-3 py-1.5 text-[11px] font-bold text-ivory-pure hover:bg-emerald-deep"
+                              className="inline-flex items-center gap-1 rounded-full bg-emerald-silk px-3.5 py-1.5 text-[11px] font-bold text-ivory-pure hover:bg-emerald-deep"
                             >
                               <Save className="h-3 w-3" />
                               Save
@@ -561,9 +709,9 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
                 </div>
               )}
             </div>
-          </>
-        )}
-      </div>
+          </main>
+        </div>
+      )}
     </div>
   )
 }
