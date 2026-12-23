@@ -14,6 +14,7 @@ export default function SilkBackground3D({ variant = 'hero' }) {
 
   useEffect(() => {
     const container = containerRef.current
+    const fallback = fallbackImgRef.current
     if (!container) return
 
     let width = container.clientWidth || window.innerWidth
@@ -28,7 +29,11 @@ export default function SilkBackground3D({ variant = 'hero' }) {
 
     renderer.setSize(width, height)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
-    renderer.setClearColor(variant === 'hero' ? 0xfbf7f1 : 0x170f0c, 1)
+    renderer.setClearColor(0x000000, 0)
+    renderer.domElement.style.position = 'absolute'
+    renderer.domElement.style.inset = '0'
+    renderer.domElement.style.width = '100%'
+    renderer.domElement.style.height = '100%'
     container.appendChild(renderer.domElement)
 
     const scene = new THREE.Scene()
@@ -83,14 +88,14 @@ export default function SilkBackground3D({ variant = 'hero' }) {
           ? smoothstep(0.18, 0.78, vUv.x * 0.75 + (1.0 - vUv.y) * 0.45)
           : (1.0 - smoothstep(0.15, 0.55, distance(vUv, vec2(0.5)) * 1.15));
 
-        // Multi-frequency traveling breeze waves (organic cloth flutter)
-        float w1 = sin(vUv.x * 5.2 - uTime * 1.15 + vUv.y * 2.4);
-        float w2 = cos(vUv.y * 6.8 + uTime * 0.9 - vUv.x * 3.1);
-        float w3 = sin((vUv.x + vUv.y) * 9.5 - uTime * 1.45) * 0.45;
+        // Multi-frequency traveling breeze waves (organic, noticeable cloth flutter)
+        float w1 = sin(vUv.x * 4.8 - uTime * 1.25 + vUv.y * 2.2);
+        float w2 = cos(vUv.y * 6.2 + uTime * 0.95 - vUv.x * 2.8);
+        float w3 = sin((vUv.x + vUv.y) * 9.0 - uTime * 1.55) * 0.45;
 
         vec2 ripple = vec2(
-          (w1 * 0.008 + w2 * 0.0045 + w3 * 0.003),
-          (w2 * 0.0065 - w1 * 0.004 + w3 * 0.0025)
+          (w1 * 0.011 + w2 * 0.006 + w3 * 0.0035),
+          (w2 * 0.009 - w1 * 0.005 + w3 * 0.003)
         ) * clothMask;
 
         // Gentle mouse breeze push
@@ -121,22 +126,35 @@ export default function SilkBackground3D({ variant = 'hero' }) {
     scene.add(mesh)
 
     let disposed = false
-    loader.load(src, (texture) => {
-      if (disposed) {
-        texture.dispose()
-        return
+    loader.load(
+      src,
+      (texture) => {
+        if (disposed) {
+          texture.dispose()
+          return
+        }
+        // LinearFilter + no mipmaps ensures 100% compatibility with non-power-of-2 JPGs on every GPU
+        texture.minFilter = THREE.LinearFilter
+        texture.magFilter = THREE.LinearFilter
+        texture.generateMipmaps = false
+        texture.wrapS = THREE.ClampToEdgeWrapping
+        texture.wrapT = THREE.ClampToEdgeWrapping
+        texture.needsUpdate = true
+
+        uniforms.uTexture.value = texture
+        if (texture.image?.width && texture.image?.height) {
+          uniforms.uImageAspect.value = texture.image.width / texture.image.height
+        }
+        if (fallback) {
+          fallback.style.opacity = '0'
+        }
+      },
+      undefined,
+      () => {
+        // Keep sharp static fallback image visible if WebGL texture fails
+        if (fallback) fallback.style.opacity = '1'
       }
-      texture.minFilter = THREE.LinearMipmapLinearFilter
-      texture.magFilter = THREE.LinearFilter
-      texture.generateMipmaps = true
-      uniforms.uTexture.value = texture
-      if (texture.image?.width && texture.image?.height) {
-        uniforms.uImageAspect.value = texture.image.width / texture.image.height
-      }
-      if (fallbackImgRef.current) {
-        fallbackImgRef.current.style.opacity = '0'
-      }
-    })
+    )
 
     const targetMouse = new THREE.Vector2(0, 0)
     const smoothMouse = new THREE.Vector2(0, 0)
@@ -161,6 +179,7 @@ export default function SilkBackground3D({ variant = 'hero' }) {
     let animId
     const animate = () => {
       animId = requestAnimationFrame(animate)
+      if (!uniforms.uTexture.value) return
       smoothMouse.lerp(targetMouse, 0.05)
       uniforms.uTime.value = clock.getElapsedTime()
       uniforms.uMouse.value.copy(smoothMouse)
