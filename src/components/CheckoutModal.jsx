@@ -39,6 +39,7 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notConfigured, setNotConfigured] = useState(false)
+  const [policyAccepted, setPolicyAccepted] = useState(false)
   const [form, setForm] = useState({
     name: '',
     phone: '',
@@ -104,6 +105,11 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete 
     }
     if (!/^\d{6}$/.test(form.pincode.trim())) {
       return setError('Please enter a valid 6-digit pincode.')
+    }
+    if (!policyAccepted) {
+      return setError(
+        'Please accept the Return & Delivery Policy (damage/defect only with uncut unboxing video proof) before paying.'
+      )
     }
 
     setError('')
@@ -344,6 +350,27 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete 
                   />
                 </div>
               </div>
+
+              {/* Mandatory Policy Acceptance Checkbox */}
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-zari/35 bg-ivory-warm/70 p-3 text-left text-[11px] leading-relaxed text-espresso-soft transition hover:border-emerald-silk/50">
+                <input
+                  type="checkbox"
+                  checked={policyAccepted}
+                  onChange={(e) => {
+                    setPolicyAccepted(e.target.checked)
+                    if (e.target.checked && error.includes('Policy')) setError('')
+                  }}
+                  className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded accent-emerald-silk"
+                />
+                <span>
+                  I understand and agree to the{' '}
+                  <strong className="text-espresso">Delivery &amp; Return Policy</strong>: delivery
+                  in <strong>5–7 working days</strong>; returns accepted{' '}
+                  <strong>only for damaged/defective products</strong> with a mandatory{' '}
+                  <strong>uncut, unpaused unboxing video</strong> (no returns for dislike or color
+                  variation).
+                </span>
+              </label>
 
               <button
                 type="submit"
