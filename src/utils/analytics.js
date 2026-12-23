@@ -1,23 +1,72 @@
 /**
- * Lightweight storefront analytics & order persistence helper.
- * Works immediately via localStorage on the browser AND syncs automatically
- * to /api/track & /api/orders once Supabase env vars are added in Vercel.
+ * Rich storefront analytics helper:
+ * Captures Traffic Source (Instagram/WhatsApp/Google/Direct), Device/OS,
+ * and logged-in Customer Name — stored locally AND synced to /api/analytics (Supabase).
+ * Server (/api/analytics) also enriches each event with Vercel Geo City/State automatically!
  */
 
-const ANALYTICS_KEY = 'rf_analytics_v1'
+const ANALYTICS_KEY = 'rf_analytics_v2'
 const ORDERS_KEY = 'rf_orders_v1'
 const SESSION_KEY = 'rf_session_id'
+const ACTIVE_USER_KEY = 'rf_active_user_v1'
 
 function getSessionId() {
   try {
     let id = sessionStorage.getItem(SESSION_KEY)
     if (!id) {
-      id = `s_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+      id = `s_${Math.random().toString(36).slice(2, 8)}`
       sessionStorage.setItem(SESSION_KEY, id)
     }
     return id
   } catch {
-    return 'anonymous'
+    return 'guest'
+  }
+}
+
+function detectSource() {
+  try {
+    const params = new URLSearchParams(window.location.search)
+    const utm = (params.get('utm_source') || '').toLowerCase()
+    const ref = (document.referrer || '').toLowerCase()
+    if (utm.includes('insta') || ref.includes('instagram.com') || ref.includes('l.instagram')) return 'Instagram'
+    if (utm.includes('wa') || utm.includes('whatsapp') || ref.includes('whatsapp')) return 'WhatsApp'
+    if (utm.includes('fb') || utm.includes('facebook') || ref.includes('facebook.com')) return 'Facebook'
+    if (utm.includes('google') || ref.includes('google.')) return 'Google'
+    if (utm.includes('youtube') || ref.includes('youtube.com')) return 'YouTube'
+    if (ref && !ref.includes(window.location.hostname)) {
+      try {
+        return new URL(ref).hostname.replace('www.', '')
+      } catch {
+        return 'Referral'
+      }
+    }
+    return 'Direct'
+  } catch {
+    return 'Direct'
+  }
+}
+
+function detectDevice() {
+  try {
+    const ua = navigator.userAgent || ''
+    if (/iPhone|iPad|iPod/i.test(ua)) return 'Mobile · iPhone'
+    if (/Android/i.test(ua)) return 'Mobile · Android'
+    if (/Windows/i.test(ua)) return 'Desktop · Windows'
+    if (/Mac/i.test(ua)) return 'Desktop · Mac'
+    return 'Other'
+  } catch {
+    return 'Unknown'
+  }
+}
+
+function getActorName() {
+  try {
+    const raw = localStorage.getItem(ACTIVE_USER_KEY)
+    if (!raw) return 'Guest'
+    const u = JSON.parse(raw)
+    return u?.name ? u.name.split(' ')[0] : u?.email || 'Guest'
+  } catch {
+    return 'Guest'
   }
 }
 
@@ -34,15 +83,26 @@ export function readLocalAnalytics() {
     addToCart: 0,
     checkoutStart: 0,
     ordersPaid: 0,
-    sareeViews: {}, // { KBR-01: { name, count } }
+    sareeViews: {},
+    sources: {},
+    devices: {},
     events: [],
   }
 }
 
 export function trackEvent(eventType, meta = {}) {
   try {
+    const source = detectSource()
+    const device = detectDevice()
+    const actor = getActorName()
+    const sid = getSessionId()
+
     const data = readLocalAnalytics()
-    if (eventType === 'page_view') data.pageViews += 1
+    if (eventType === 'page_view') {
+      data.pageViews += 1
+      data.sources[source] = (data.sources[source] || 0) + 1
+      data.devices[device] = (data.devices[device] || 0) + 1
+    }
     if (eventType === 'product_view') {
       data.productViews += 1
       if (meta.code) {
@@ -59,13 +119,20 @@ export function trackEvent(eventType, meta = {}) {
         type: eventType,
         saree_code: meta.code || '',
         saree_name: meta.name || '',
+        source,
+        device,
+        actor,
+        city: 'This device',
         ts: new Date().toISOString(),
       },
       ...(data.events || []).slice(0, 49),
     ]
     localStorage.setItem(ANALYTICS_KEY, JSON.stringify(data))
 
-    // Best-effort cloud sync (silently ignored if Supabase isn't configured yet)
+    // Encode rich context cleanly into session_id so no SQL migration is needed!
+    // Format: sid|actor|source|device
+    const packedSession = `${sid}|${actor}|${source}|${device}`
+
     fetch('/api/analytics', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -73,7 +140,7 @@ export function trackEvent(eventType, meta = {}) {
         event_type: eventType,
         saree_code: meta.code || null,
         saree_name: meta.name || null,
-        session_id: getSessionId(),
+        session_id: packedSession,
       }),
     }).catch(() => {})
   } catch {

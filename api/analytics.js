@@ -1,13 +1,33 @@
 /**
- * Cloud-ready Store Analytics endpoint (Supabase persistence).
- * Returns live summary counts, top viewed sarees, and recent activity feed.
+ * Rich Cloud Analytics API backed by Supabase `analytics_events`.
+ * Automatically captures Visitor City/Region from Vercel Geo Headers (free, zero API keys!)
+ * and returns Funnel Summary, Traffic Sources, Devices, Top Cities, Top Sarees & Live Activity Feed.
  */
+function parseSessionMeta(raw = '') {
+  const parts = String(raw || '').split('|')
+  return {
+    sid: parts[0] || 'guest',
+    actor: parts[1] || 'Guest',
+    source: parts[2] || 'Direct',
+    device: parts[3] || 'Unknown',
+    city: parts[4] || '',
+  }
+}
+
 export default async function handler(req, res) {
   const supabaseUrl = process.env.SUPABASE_URL
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
   if (!supabaseUrl || !serviceKey) {
-    return res.status(200).json({ configured: false, summary: null, topSarees: [], recentEvents: [] })
+    return res.status(200).json({
+      configured: false,
+      summary: null,
+      topSarees: [],
+      sources: [],
+      devices: [],
+      cities: [],
+      recentEvents: [],
+    })
   }
 
   const headers = {
@@ -18,33 +38,67 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === 'POST') {
+      const body = req.body || {}
+      // Automatically enrich with Vercel Geo City & Region (free headers on Vercel!)
+      const rawCity = req.headers['x-vercel-ip-city']
+        ? decodeURIComponent(String(req.headers['x-vercel-ip-city']))
+        : ''
+      const region = req.headers['x-vercel-ip-country-region']
+        ? String(req.headers['x-vercel-ip-country-region'])
+        : ''
+      const cityLabel = rawCity ? (region ? `${rawCity}, ${region}` : rawCity) : ''
+
+      const baseSession = String(body.session_id || 'guest|Guest|Direct|Unknown')
+      const enrichedSession = `${baseSession}|${cityLabel}`.slice(0, 180)
+
       await fetch(`${supabaseUrl}/rest/v1/analytics_events`, {
         method: 'POST',
         headers,
-        body: JSON.stringify(req.body || {}),
+        body: JSON.stringify({
+          event_type: body.event_type,
+          saree_code: body.saree_code || null,
+          saree_name: body.saree_name || null,
+          session_id: enrichedSession,
+        }),
       })
       return res.status(201).json({ configured: true, ok: true })
     }
 
     if (req.method === 'GET') {
       const r = await fetch(
-        `${supabaseUrl}/rest/v1/analytics_events?select=event_type,saree_code,saree_name,created_at&order=created_at.desc&limit=1000`,
+        `${supabaseUrl}/rest/v1/analytics_events?select=event_type,saree_code,saree_name,session_id,created_at&order=created_at.desc&limit=1000`,
         { headers }
       )
       const rows = await r.json()
+
       const summary = {
         pageViews: 0,
         productViews: 0,
         addToCart: 0,
         checkoutStart: 0,
         ordersPaid: 0,
+        uniqueVisitors: 0,
       }
+      const uniqueSet = new Set()
       const viewCounts = {}
+      const sourceCounts = {}
+      const deviceCounts = {}
+      const cityCounts = {}
       const recentEvents = []
 
       if (Array.isArray(rows)) {
         rows.forEach((row, idx) => {
-          if (row.event_type === 'page_view') summary.pageViews += 1
+          const meta = parseSessionMeta(row.session_id)
+          if (meta.sid) uniqueSet.add(meta.sid)
+
+          if (row.event_type === 'page_view') {
+            summary.pageViews += 1
+            sourceCounts[meta.source] = (sourceCounts[meta.source] || 0) + 1
+            deviceCounts[meta.device] = (deviceCounts[meta.device] || 0) + 1
+            if (meta.city) {
+              cityCounts[meta.city] = (cityCounts[meta.city] || 0) + 1
+            }
+          }
           if (row.event_type === 'product_view') {
             summary.productViews += 1
             if (row.saree_code) {
@@ -61,22 +115,42 @@ export default async function handler(req, res) {
           if (row.event_type === 'checkout_start') summary.checkoutStart += 1
           if (row.event_type === 'order_paid') summary.ordersPaid += 1
 
-          if (idx < 25) {
+          if (idx < 30) {
             recentEvents.push({
               type: row.event_type,
               saree_code: row.saree_code || '',
               saree_name: row.saree_name || '',
+              actor: meta.actor,
+              source: meta.source,
+              device: meta.device,
+              city: meta.city,
               ts: row.created_at,
             })
           }
         })
       }
 
+      summary.uniqueVisitors = uniqueSet.size
+
+      const toSortedList = (mapObj, limit = 6) =>
+        Object.entries(mapObj)
+          .map(([label, count]) => ({ label, count }))
+          .sort((a, b) => b.count - a.count)
+          .slice(0, limit)
+
       const topSarees = Object.values(viewCounts)
         .sort((a, b) => b.count - a.count)
         .slice(0, 8)
 
-      return res.status(200).json({ configured: true, summary, topSarees, recentEvents })
+      return res.status(200).json({
+        configured: true,
+        summary,
+        topSarees,
+        sources: toSortedList(sourceCounts),
+        devices: toSortedList(deviceCounts),
+        cities: toSortedList(cityCounts),
+        recentEvents,
+      })
     }
 
     return res.status(405).json({ error: 'Method not allowed' })

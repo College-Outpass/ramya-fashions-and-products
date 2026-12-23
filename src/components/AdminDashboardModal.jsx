@@ -17,6 +17,10 @@ import {
   Download,
   Upload,
   FileSpreadsheet,
+  Globe,
+  Smartphone,
+  MapPin,
+  Users,
 } from 'lucide-react'
 import { SAREE_SHADES, formatINR } from '../data/sarees'
 import { COURIERS, ORDER_STATUSES, buildCustomerTrackingWhatsApp } from '../data/couriers'
@@ -39,6 +43,10 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
   const [tab, setTab] = useState('analytics') // 'analytics' | 'orders' | 'stock'
   const [analytics, setAnalytics] = useState(readLocalAnalytics())
   const [cloudTopSarees, setCloudTopSarees] = useState([])
+  const [cloudSources, setCloudSources] = useState([])
+  const [cloudDevices, setCloudDevices] = useState([])
+  const [cloudCities, setCloudCities] = useState([])
+  const [uniqueVisitors, setUniqueVisitors] = useState(0)
   const [cloudRecent, setCloudRecent] = useState([])
   const [orders, setOrders] = useState([])
   const [draftStock, setDraftStock] = useState({})
@@ -90,6 +98,12 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
             ordersPaid: Math.max(prev.ordersPaid, aData.summary.ordersPaid || 0),
           }))
           if (Array.isArray(aData.topSarees)) setCloudTopSarees(aData.topSarees)
+          if (Array.isArray(aData.sources)) setCloudSources(aData.sources)
+          if (Array.isArray(aData.devices)) setCloudDevices(aData.devices)
+          if (Array.isArray(aData.cities)) setCloudCities(aData.cities)
+          if (Number.isFinite(aData.summary.uniqueVisitors)) {
+            setUniqueVisitors(aData.summary.uniqueVisitors)
+          }
           if (Array.isArray(aData.recentEvents)) setCloudRecent(aData.recentEvents)
         }
       }
@@ -247,8 +261,22 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
     .sort((a, b) => b.count - a.count)
     .slice(0, 8)
 
+  const localSources = Object.entries(analytics.sources || {})
+    .map(([label, count]) => ({ label, count }))
+    .sort((a, b) => b.count - a.count)
+  const localDevices = Object.entries(analytics.devices || {})
+    .map(([label, count]) => ({ label, count }))
+    .sort((a, b) => b.count - a.count)
+
+  const sourcesList = cloudSources.length > 0 ? cloudSources : localSources
+  const devicesList = cloudDevices.length > 0 ? cloudDevices : localDevices
+  const citiesList = cloudCities
+
   const topSarees = cloudTopSarees.length > 0 ? cloudTopSarees : localTop
   const maxView = Math.max(1, ...topSarees.map((s) => s.count))
+  const maxSource = Math.max(1, ...sourcesList.map((s) => s.count))
+  const maxDevice = Math.max(1, ...devicesList.map((s) => s.count))
+  const maxCity = Math.max(1, ...citiesList.map((s) => s.count))
   const recentFeed = cloudRecent.length > 0 ? cloudRecent : analytics.events || []
 
   return (
@@ -369,8 +397,10 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
             <div className="mx-auto max-w-6xl">
               {tab === 'analytics' && (
                 <div className="space-y-6">
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                  {/* Top KPI Summary */}
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                     {[
+                      { label: 'Unique Visitors', val: uniqueVisitors || (analytics.pageViews > 0 ? 1 : 0), icon: Users },
                       { label: 'Page Views', val: analytics.pageViews, icon: Eye },
                       { label: 'Saree Views', val: analytics.productViews, icon: Layers },
                       { label: 'Added to Bag', val: analytics.addToCart, icon: ShoppingBag },
@@ -381,18 +411,109 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
                       return (
                         <div
                           key={stat.label}
-                          className="rounded-2xl border border-zari/25 bg-ivory-pure p-5 shadow-sm"
+                          className="rounded-2xl border border-zari/25 bg-ivory-pure p-4 shadow-sm"
                         >
                           <Icon className="h-4 w-4 text-emerald-silk" />
                           <p className="price-num mt-2 text-3xl font-extrabold text-espresso">
                             {stat.val}
                           </p>
-                          <p className="text-xs font-medium text-espresso-muted">{stat.label}</p>
+                          <p className="text-[11px] font-medium text-espresso-muted">{stat.label}</p>
                         </div>
                       )
                     })}
                   </div>
 
+                  {/* Source, Device & City Breakdown */}
+                  <div className="grid gap-5 md:grid-cols-3">
+                    <div className="rounded-3xl border border-espresso/10 bg-ivory-pure p-5 shadow-sm">
+                      <h3 className="flex items-center gap-2 font-display text-lg font-bold text-espresso">
+                        <Globe className="h-4 w-4 text-emerald-silk" />
+                        Where Visitors Come From
+                      </h3>
+                      {sourcesList.length === 0 ? (
+                        <p className="mt-3 text-xs text-espresso-muted">
+                          Traffic sources (Instagram, WhatsApp, Google, Direct) will appear here.
+                        </p>
+                      ) : (
+                        <div className="mt-3.5 space-y-2.5">
+                          {sourcesList.map((src) => (
+                            <div key={src.label}>
+                              <div className="mb-1 flex justify-between text-xs font-semibold">
+                                <span>{src.label}</span>
+                                <span className="price-num text-emerald-silk">{src.count}</span>
+                              </div>
+                              <div className="h-2 overflow-hidden rounded-full bg-ivory-warm">
+                                <div
+                                  className="h-full rounded-full bg-zari"
+                                  style={{ width: `${Math.round((src.count / maxSource) * 100)}%` }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="rounded-3xl border border-espresso/10 bg-ivory-pure p-5 shadow-sm">
+                      <h3 className="flex items-center gap-2 font-display text-lg font-bold text-espresso">
+                        <Smartphone className="h-4 w-4 text-emerald-silk" />
+                        Devices Used
+                      </h3>
+                      {devicesList.length === 0 ? (
+                        <p className="mt-3 text-xs text-espresso-muted">
+                          Mobile vs Desktop breakdown will appear here as shoppers visit.
+                        </p>
+                      ) : (
+                        <div className="mt-3.5 space-y-2.5">
+                          {devicesList.map((dev) => (
+                            <div key={dev.label}>
+                              <div className="mb-1 flex justify-between text-xs font-semibold">
+                                <span>{dev.label}</span>
+                                <span className="price-num text-emerald-silk">{dev.count}</span>
+                              </div>
+                              <div className="h-2 overflow-hidden rounded-full bg-ivory-warm">
+                                <div
+                                  className="h-full rounded-full bg-emerald-silk"
+                                  style={{ width: `${Math.round((dev.count / maxDevice) * 100)}%` }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="rounded-3xl border border-espresso/10 bg-ivory-pure p-5 shadow-sm">
+                      <h3 className="flex items-center gap-2 font-display text-lg font-bold text-espresso">
+                        <MapPin className="h-4 w-4 text-emerald-silk" />
+                        Top Visitor Cities
+                      </h3>
+                      {citiesList.length === 0 ? (
+                        <p className="mt-3 text-xs text-espresso-muted">
+                          Cities appear automatically from live visitors on ramyafashionsandproducts.in.
+                        </p>
+                      ) : (
+                        <div className="mt-3.5 space-y-2.5">
+                          {citiesList.map((c) => (
+                            <div key={c.label}>
+                              <div className="mb-1 flex justify-between text-xs font-semibold">
+                                <span className="truncate pr-2">{c.label}</span>
+                                <span className="price-num text-emerald-silk">{c.count}</span>
+                              </div>
+                              <div className="h-2 overflow-hidden rounded-full bg-ivory-warm">
+                                <div
+                                  className="h-full rounded-full bg-espresso"
+                                  style={{ width: `${Math.round((c.count / maxCity) * 100)}%` }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Top Viewed Sarees + Detailed Recent Activity Feed */}
                   <div className="grid gap-6 lg:grid-cols-2">
                     <div className="rounded-3xl border border-espresso/10 bg-ivory-pure p-6 shadow-sm">
                       <h2 className="font-display text-2xl font-bold text-espresso">
@@ -428,37 +549,54 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
 
                     <div className="rounded-3xl border border-espresso/10 bg-ivory-pure p-6 shadow-sm">
                       <h2 className="font-display text-2xl font-bold text-espresso">
-                        Recent Activity
+                        Detailed Live Activity
                       </h2>
                       {recentFeed.length === 0 ? (
                         <p className="mt-3 text-sm text-espresso-muted">
-                          Activity events will appear here as shoppers browse your site.
+                          Activity events will appear here with visitor name, source, device &amp; city.
                         </p>
                       ) : (
-                        <div className="mt-4 max-h-80 space-y-2 overflow-y-auto pr-1 text-xs">
+                        <div className="mt-4 max-h-80 space-y-2.5 overflow-y-auto pr-1 text-xs">
                           {recentFeed.slice(0, 25).map((ev, i) => (
                             <div
                               key={i}
-                              className="flex items-center justify-between gap-2 rounded-xl bg-ivory-warm/70 px-3.5 py-2.5"
+                              className="rounded-2xl border border-espresso/8 bg-ivory-warm/70 px-3.5 py-2.5"
                             >
-                              <div className="min-w-0">
-                                <span className="font-bold text-espresso">
+                              <div className="flex items-center justify-between gap-2">
+                                <p className="font-bold text-espresso">
+                                  <span className="text-emerald-silk">{ev.actor || 'Guest'}</span>
+                                  {' · '}
                                   {EVENT_LABELS[ev.type] || ev.type}
+                                  {ev.saree_code && (
+                                    <span className="ml-1 text-zari-deep">({ev.saree_code})</span>
+                                  )}
+                                </p>
+                                <span className="price-num shrink-0 text-[10px] font-semibold text-espresso-muted">
+                                  {ev.ts
+                                    ? new Date(ev.ts).toLocaleTimeString('en-IN', {
+                                        hour: '2-digit',
+                                        minute: '2-digit',
+                                      })
+                                    : ''}
                                 </span>
-                                {ev.saree_code && (
-                                  <span className="ml-1.5 text-espresso-muted">
-                                    ({ev.saree_code})
+                              </div>
+                              <div className="mt-1.5 flex flex-wrap gap-1.5 text-[10px] font-semibold">
+                                {ev.source && (
+                                  <span className="rounded-full bg-zari-soft/80 px-2 py-0.5 text-espresso">
+                                    {ev.source}
+                                  </span>
+                                )}
+                                {ev.device && (
+                                  <span className="rounded-full bg-ivory-pure px-2 py-0.5 text-espresso-soft border border-espresso/10">
+                                    {ev.device}
+                                  </span>
+                                )}
+                                {ev.city && (
+                                  <span className="rounded-full bg-emerald-soft px-2 py-0.5 text-emerald-silk">
+                                    📍 {ev.city}
                                   </span>
                                 )}
                               </div>
-                              <span className="price-num shrink-0 text-[11px] text-espresso-muted">
-                                {ev.ts
-                                  ? new Date(ev.ts).toLocaleTimeString('en-IN', {
-                                      hour: '2-digit',
-                                      minute: '2-digit',
-                                    })
-                                  : ''}
-                              </span>
                             </div>
                           ))}
                         </div>
