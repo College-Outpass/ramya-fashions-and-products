@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { ShoppingBag, Menu, X } from 'lucide-react'
+import { ShoppingBag, Menu, X, PackageSearch } from 'lucide-react'
 import { STORE_CONFIG } from '../data/sarees'
 
 const NAV_LINKS = [
@@ -9,7 +9,7 @@ const NAV_LINKS = [
   { label: 'Craft', href: '#craft' },
 ]
 
-export default function Navbar({ bagCount, onOpenBag }) {
+export default function Navbar({ bagCount, onOpenBag, onOpenTracking }) {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -75,6 +75,20 @@ export default function Navbar({ bagCount, onOpenBag }) {
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
+          <button
+            onClick={onOpenTracking}
+            className={`flex h-9 w-9 items-center justify-center rounded-full border transition hover:scale-[1.04] sm:h-auto sm:w-auto sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-[11px] sm:font-bold sm:uppercase sm:tracking-wider ${
+              scrolled
+                ? 'border-ivory/25 text-ivory-sand hover:border-zari-bright hover:text-zari-bright'
+                : 'border-espresso/20 text-espresso hover:border-emerald-silk hover:text-emerald-silk'
+            }`}
+            title="Track Order / Login"
+            aria-label="Track Order"
+          >
+            <PackageSearch className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Track</span>
+          </button>
+
           <button
             onClick={onOpenBag}
             className={`relative flex items-center gap-1.5 rounded-full px-3 py-2 text-[11px] font-bold uppercase tracking-wider transition-all hover:scale-[1.03] active:scale-[0.98] sm:gap-2 sm:px-4 sm:text-xs ${

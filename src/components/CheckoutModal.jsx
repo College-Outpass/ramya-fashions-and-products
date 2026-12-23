@@ -10,6 +10,7 @@ import {
   Lock,
 } from 'lucide-react'
 import { STORE_CONFIG, formatINR, calculateShipping, buildWhatsAppUrl } from '../data/sarees'
+import { saveLocalOrder, trackEvent } from '../utils/analytics'
 
 function generateOrderRef() {
   const d = new Date()
@@ -169,6 +170,38 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
             })
             const verifyData = await verifyRes.json()
             if (verifyRes.ok && verifyData.verified) {
+              const verifiedOrder = {
+                order_ref: orderRef,
+                razorpay_payment_id: verifyData.paymentId,
+                razorpay_order_id: verifyData.orderId || orderData.orderId,
+                customer_name: form.name.trim(),
+                customer_phone: cleanPhone,
+                address: form.address.trim(),
+                city: form.city.trim(),
+                state: form.state.trim(),
+                pincode: form.pincode.trim(),
+                items: items.map((i) => ({
+                  code: i.saree.code,
+                  name: i.saree.name,
+                  qty: i.qty,
+                  price: STORE_CONFIG.offerPrice,
+                })),
+                subtotal,
+                shipping,
+                total: grandTotal,
+                status: 'Confirmed',
+                courier_name: '',
+                tracking_id: '',
+                created_at: new Date().toISOString(),
+              }
+              saveLocalOrder(verifiedOrder)
+              trackEvent('order_paid', { code: orderRef, name: form.name.trim() })
+              fetch('/api/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(verifiedOrder),
+              }).catch(() => {})
+
               setPaymentId(verifyData.paymentId)
               setStep('confirmed')
             } else {

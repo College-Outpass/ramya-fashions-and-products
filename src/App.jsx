@@ -27,6 +27,10 @@ import OrderBagDrawer from './components/OrderBagDrawer'
 import CheckoutModal from './components/CheckoutModal'
 import LightboxModal from './components/LightboxModal'
 import PolicyModal from './components/PolicyModal'
+import WhatsAppChatbot from './components/WhatsAppChatbot'
+import CustomerTrackingModal from './components/CustomerTrackingModal'
+import AdminDashboardModal from './components/AdminDashboardModal'
+import { trackEvent } from './utils/analytics'
 import {
   STORE_CONFIG,
   SAREE_SHADES,
@@ -41,11 +45,25 @@ export default function App() {
   const [bagItems, setBagItems] = useState([])
   const [bagOpen, setBagOpen] = useState(false)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
+  const [trackingOpen, setTrackingOpen] = useState(false)
+  const [adminOpen, setAdminOpen] = useState(false)
   const [policyTab, setPolicyTab] = useState(null)
   const [lightboxSaree, setLightboxSaree] = useState(null)
   const [toast, setToast] = useState(null)
   const [compareSide, setCompareSide] = useState('draped')
   const [scrollY, setScrollY] = useState(0)
+
+  // Record page view once per load
+  useEffect(() => {
+    trackEvent('page_view')
+  }, [])
+
+  // Record product view whenever a saree preview is opened
+  useEffect(() => {
+    if (lightboxSaree) {
+      trackEvent('product_view', { code: lightboxSaree.code, name: lightboxSaree.name })
+    }
+  }, [lightboxSaree])
 
   // Continuous 60fps scroll tracking for Yolk & Co.-style scroll storytelling
   useEffect(() => {
@@ -63,6 +81,7 @@ export default function App() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
+  // Reveal-on-scroll observer
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -103,6 +122,7 @@ export default function App() {
         )
       }
       showToast(`Added ${saree.name} to Order Bag`)
+      trackEvent('add_to_cart', { code: saree.code, name: saree.name })
       return [...prev, { saree, qty: 1 }]
     })
   }
@@ -181,7 +201,11 @@ export default function App() {
   return (
     <div id="top" className="relative min-h-screen overflow-x-clip bg-ivory pb-20 text-espresso md:pb-0">
       <ScrollProgressRail />
-      <Navbar bagCount={bagCount} onOpenBag={() => setBagOpen(true)} />
+      <Navbar
+        bagCount={bagCount}
+        onOpenBag={() => setBagOpen(true)}
+        onOpenTracking={() => setTrackingOpen(true)}
+      />
 
       {/* ============================================
           SECTION 1: HERO — RAW IVORY & ANTIQUE ZARI SILK
@@ -814,6 +838,18 @@ export default function App() {
             >
               Terms &amp; Conditions
             </button>
+            <button
+              onClick={() => setTrackingOpen(true)}
+              className="transition hover:text-zari-bright"
+            >
+              Track Order
+            </button>
+            <button
+              onClick={() => setAdminOpen(true)}
+              className="opacity-70 transition hover:text-zari-bright hover:opacity-100"
+            >
+              Admin
+            </button>
           </div>
           © {new Date().getFullYear()} {STORE_CONFIG.brandName}. All rights reserved.
         </div>
@@ -826,7 +862,10 @@ export default function App() {
         onUpdateQty={handleUpdateQty}
         onRemove={handleRemoveItem}
         onClear={() => setBagItems([])}
-        onCheckout={() => setCheckoutOpen(true)}
+        onCheckout={() => {
+          trackEvent('checkout_start')
+          setCheckoutOpen(true)
+        }}
       />
 
       <CheckoutModal
@@ -852,6 +891,18 @@ export default function App() {
         onChangeTab={setPolicyTab}
         onClose={() => setPolicyTab(null)}
       />
+
+      <CustomerTrackingModal
+        isOpen={trackingOpen}
+        onClose={() => setTrackingOpen(false)}
+      />
+
+      <AdminDashboardModal
+        isOpen={adminOpen}
+        onClose={() => setAdminOpen(false)}
+      />
+
+      <WhatsAppChatbot onOpenTracking={() => setTrackingOpen(true)} />
 
       {toast && (
         <div className="fixed bottom-24 left-1/2 z-[90] flex -translate-x-1/2 items-center gap-2 rounded-full border border-zari/45 bg-espresso px-5 py-3 text-xs font-semibold text-ivory-pure shadow-2xl md:bottom-6">
