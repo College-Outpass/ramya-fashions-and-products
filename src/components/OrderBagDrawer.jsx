@@ -1,7 +1,15 @@
 import { X, Plus, Minus, Trash2, MessageCircle, ShoppingBag } from 'lucide-react'
 import { STORE_CONFIG, formatINR, buildWhatsAppUrl } from '../data/sarees'
 
-export default function OrderBagDrawer({ isOpen, onClose, items, onUpdateQty, onRemove, onClear }) {
+export default function OrderBagDrawer({
+  isOpen,
+  onClose,
+  items,
+  onUpdateQty,
+  onRemove,
+  onClear,
+  onCheckout,
+}) {
   if (!isOpen) return null
 
   const totalQty = items.reduce((sum, item) => sum + item.qty, 0)
@@ -150,14 +158,23 @@ export default function OrderBagDrawer({ isOpen, onClose, items, onUpdateQty, on
               </div>
             </div>
 
+            <button
+              onClick={() => {
+                onClose()
+                onCheckout()
+              }}
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-emerald-silk px-6 py-3.5 text-sm font-bold text-ivory-pure shadow-lg transition hover:bg-emerald-deep"
+            >
+              Proceed to UPI Checkout (0% Fee)
+            </button>
             <a
               href={buildWhatsAppUrl(buildOrderMessage())}
               target="_blank"
               rel="noreferrer"
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-emerald-silk px-6 py-3.5 text-sm font-bold text-ivory-pure shadow-lg transition hover:bg-emerald-deep"
+              className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-full border border-espresso/20 bg-ivory px-6 py-2.5 text-xs font-bold text-espresso transition hover:bg-ivory-warm"
             >
-              <MessageCircle className="h-4 w-4 text-zari-bright" />
-              Send Order on WhatsApp
+              <MessageCircle className="h-3.5 w-3.5 text-emerald-silk" />
+              Or Order via WhatsApp
             </a>
             <button
               onClick={onClear}

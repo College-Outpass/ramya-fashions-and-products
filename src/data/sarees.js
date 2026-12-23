@@ -14,6 +14,11 @@ export const STORE_CONFIG = {
   instagramUrl: 'https://www.instagram.com/ramya_fashions_boutique60',
   domain: 'https://ramyafashionsandproducts.in',
   email: 'ramyafashionsboutique@gmail.com',
+  // Direct UPI config (0% fee — replace with your real UPI ID, e.g. '9515189060@ybl' or 'ramyafashions@okaxis')
+  upiId: '',
+  upiPayeeName: 'Ramya Fashions and Products',
+  // Flat shipping fee in INR (set to 0 if you confirm shipping later on WhatsApp)
+  flatShippingFee: 80,
   location: 'India · Pan-India Shipping Available',
 }
 

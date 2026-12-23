@@ -22,6 +22,7 @@ import ScrollProgressRail from './components/ScrollProgressRail'
 import ScrollDropJourney from './components/ScrollDropJourney'
 import ShadeStudio3D from './components/ShadeStudio3D'
 import OrderBagDrawer from './components/OrderBagDrawer'
+import CheckoutModal from './components/CheckoutModal'
 import LightboxModal from './components/LightboxModal'
 import {
   STORE_CONFIG,
@@ -36,6 +37,7 @@ export default function App() {
   const [activeFilter, setActiveFilter] = useState('All')
   const [bagItems, setBagItems] = useState([])
   const [bagOpen, setBagOpen] = useState(false)
+  const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [lightboxSaree, setLightboxSaree] = useState(null)
   const [toast, setToast] = useState(null)
   const [compareSide, setCompareSide] = useState('draped')
@@ -774,6 +776,18 @@ export default function App() {
         onUpdateQty={handleUpdateQty}
         onRemove={handleRemoveItem}
         onClear={() => setBagItems([])}
+        onCheckout={() => setCheckoutOpen(true)}
+      />
+
+      <CheckoutModal
+        isOpen={checkoutOpen}
+        onClose={() => setCheckoutOpen(false)}
+        items={bagItems}
+        onOrderComplete={() => {
+          setBagItems([])
+          setCheckoutOpen(false)
+          showToast('Order receipt ready — thank you!')
+        }}
       />
 
       <LightboxModal
