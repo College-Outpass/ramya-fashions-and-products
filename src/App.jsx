@@ -19,6 +19,7 @@ import SilkBackground3D from './components/SilkBackground3D'
 import Tilt3DCard from './components/Tilt3DCard'
 import Navbar from './components/Navbar'
 import ScrollProgressRail from './components/ScrollProgressRail'
+import CategorySlider from './components/CategorySlider'
 import ScrollDropJourney from './components/ScrollDropJourney'
 import ShadeStudio3D from './components/ShadeStudio3D'
 import OrderBagDrawer from './components/OrderBagDrawer'
@@ -301,6 +302,13 @@ export default function App() {
           </div>
         </div>
       </section>
+
+      {/* ============================================
+          COLLECTIONS / CATEGORIES SLIDER (Swipeable)
+      ============================================= */}
+      <CategorySlider
+        onComingSoon={(name) => showToast(`${name} — coming soon! Follow us on Instagram.`)}
+      />
 
       {/* ============================================
           SCROLLING MARQUEE STRIP

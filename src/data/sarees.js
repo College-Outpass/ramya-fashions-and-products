@@ -183,6 +183,59 @@ export const SAREE_SHADES = [
   },
 ]
 
+export const CATEGORIES = [
+  {
+    id: 'kubera-silk',
+    name: 'Kubera Soft Silk',
+    subtitle: '12 Shades · ₹950',
+    image: '/sarees/1.jpeg',
+    status: 'live',
+    target: '#collection',
+    badge: 'Live Now',
+  },
+  {
+    id: 'uniform-bulk',
+    name: 'Uniform Collection',
+    subtitle: 'Bulk Group Orders',
+    image: '/sarees/3.jpeg',
+    status: 'live',
+    target: '#craft',
+    badge: 'Bulk Ready',
+  },
+  {
+    id: 'kanchipuram',
+    name: 'Kanchipuram Silk',
+    subtitle: 'Bridal Weaves',
+    image: '/sarees/4.jpeg',
+    status: 'soon',
+    badge: 'Coming Soon',
+  },
+  {
+    id: 'banarasi',
+    name: 'Banarasi Silk',
+    subtitle: 'Royal Brocade',
+    image: '/sarees/5.jpeg',
+    status: 'soon',
+    badge: 'Coming Soon',
+  },
+  {
+    id: 'cotton-daily',
+    name: 'Cotton Sarees',
+    subtitle: 'Everyday Grace',
+    image: '/sarees/10.jpeg',
+    status: 'soon',
+    badge: 'Coming Soon',
+  },
+  {
+    id: '3d-products',
+    name: '3D Products',
+    subtitle: 'Phase 2 Launch',
+    image: '/sarees/9.jpeg',
+    status: 'soon',
+    badge: 'Soon',
+  },
+]
+
 export const BORDER_FILTERS = [
   'All',
   'Green Border',
