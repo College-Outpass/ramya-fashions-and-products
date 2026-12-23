@@ -153,6 +153,15 @@ export default async function handler(req, res) {
       })
     }
 
+    if (req.method === 'DELETE') {
+      // Clear all analytics_events rows in Supabase (PostgREST requires a filter)
+      await fetch(`${supabaseUrl}/rest/v1/analytics_events?event_type=neq.__never__`, {
+        method: 'DELETE',
+        headers,
+      })
+      return res.status(200).json({ configured: true, cleared: true })
+    }
+
     return res.status(405).json({ error: 'Method not allowed' })
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Analytics API error' })

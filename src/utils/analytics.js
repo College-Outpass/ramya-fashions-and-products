@@ -90,8 +90,23 @@ export function readLocalAnalytics() {
   }
 }
 
+export function clearLocalAnalytics() {
+  try {
+    localStorage.removeItem(ANALYTICS_KEY)
+  } catch {
+    // ignore
+  }
+}
+
 export function trackEvent(eventType, meta = {}) {
   try {
+    // Don't count admin's own visits to /admin or #admin
+    if (
+      eventType === 'page_view' &&
+      (window.location.pathname === '/admin' || window.location.hash === '#admin')
+    ) {
+      return
+    }
     const source = detectSource()
     const device = detectDevice()
     const actor = getActorName()

@@ -21,10 +21,16 @@ import {
   Smartphone,
   MapPin,
   Users,
+  Trash2,
 } from 'lucide-react'
 import { SAREE_SHADES, formatINR } from '../data/sarees'
 import { COURIERS, ORDER_STATUSES, buildCustomerTrackingWhatsApp } from '../data/couriers'
-import { readLocalAnalytics, readLocalOrders, updateLocalOrder } from '../utils/analytics'
+import {
+  readLocalAnalytics,
+  clearLocalAnalytics,
+  readLocalOrders,
+  updateLocalOrder,
+} from '../utils/analytics'
 
 const DEFAULT_ADMIN_PASS = import.meta.env.VITE_ADMIN_PASSWORD || 'ramya2026'
 
@@ -256,6 +262,29 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
     }
   }
 
+  const handleClearAnalytics = async () => {
+    const ok = window.confirm(
+      'Reset ALL analytics views & activity history (including cloud Supabase data) to 0? Orders and stock will NOT be affected.'
+    )
+    if (!ok) return
+
+    clearLocalAnalytics()
+    setAnalytics(readLocalAnalytics())
+    setCloudTopSarees([])
+    setCloudSources([])
+    setCloudDevices([])
+    setCloudCities([])
+    setCloudRecent([])
+    setUniqueVisitors(0)
+
+    try {
+      await fetch('/api/analytics', { method: 'DELETE' })
+      flashNotice('Analytics reset to 0!')
+    } catch {
+      flashNotice('Local analytics reset to 0!')
+    }
+  }
+
   const localTop = Object.entries(analytics.sareeViews || {})
     .map(([code, v]) => ({ code, name: v.name, count: v.count }))
     .sort((a, b) => b.count - a.count)
@@ -397,6 +426,21 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
             <div className="mx-auto max-w-6xl">
               {tab === 'analytics' && (
                 <div className="space-y-6">
+                  {/* Action row with Reset Analytics button */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs text-espresso-muted">
+                      Visits to <code className="font-bold">/admin</code> are automatically excluded from view counts.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleClearAnalytics}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-3.5 py-1.5 text-xs font-bold text-red-700 transition hover:bg-red-600 hover:text-white"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Clear All Views
+                    </button>
+                  </div>
+
                   {/* Top KPI Summary */}
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                     {[
