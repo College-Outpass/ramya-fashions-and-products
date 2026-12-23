@@ -165,7 +165,7 @@ export default function OrderBagDrawer({
               }}
               className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-emerald-silk px-6 py-3.5 text-sm font-bold text-ivory-pure shadow-lg transition hover:bg-emerald-deep"
             >
-              Proceed to UPI Checkout (0% Fee)
+              Proceed to Razorpay Checkout
             </button>
             <a
               href={buildWhatsAppUrl(buildOrderMessage())}
