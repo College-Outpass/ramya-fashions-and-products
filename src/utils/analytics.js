@@ -9,6 +9,24 @@ const ANALYTICS_KEY = 'rf_analytics_v2'
 const ORDERS_KEY = 'rf_orders_v1'
 const SESSION_KEY = 'rf_session_id'
 const ACTIVE_USER_KEY = 'rf_active_user_v1'
+const OWNER_IGNORE_KEY = 'rf_ignore_analytics_v1'
+
+export function isOwnerIgnored() {
+  try {
+    return localStorage.getItem(OWNER_IGNORE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function setOwnerIgnored(ignore = true) {
+  try {
+    if (ignore) localStorage.setItem(OWNER_IGNORE_KEY, '1')
+    else localStorage.removeItem(OWNER_IGNORE_KEY)
+  } catch {
+    // ignore
+  }
+}
 
 function getSessionId() {
   try {
@@ -100,6 +118,10 @@ export function clearLocalAnalytics() {
 
 export function trackEvent(eventType, meta = {}) {
   try {
+    // Never count the store owner's own visits (except real completed paid orders)
+    if (eventType !== 'order_paid' && isOwnerIgnored()) {
+      return
+    }
     // Don't count admin's own visits to /admin or #admin
     if (
       eventType === 'page_view' &&
@@ -109,6 +131,10 @@ export function trackEvent(eventType, meta = {}) {
     }
     const source = detectSource()
     const device = detectDevice()
+    // Ignore automated headless/Linux crawler page views (keep real orders)
+    if (eventType === 'page_view' && (device === 'Other' || device === 'Unknown')) {
+      return
+    }
     const actor = getActorName()
     const sid = getSessionId()
 

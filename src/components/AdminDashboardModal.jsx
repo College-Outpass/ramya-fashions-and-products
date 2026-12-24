@@ -32,6 +32,8 @@ import {
   clearLocalAnalytics,
   readLocalOrders,
   updateLocalOrder,
+  isOwnerIgnored,
+  setOwnerIgnored,
 } from '../utils/analytics'
 
 const DEFAULT_ADMIN_PASS = import.meta.env.VITE_ADMIN_PASSWORD || 'ramya2026'
@@ -70,11 +72,14 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
   const [draftStock, setDraftStock] = useState({})
   const [loading, setLoading] = useState(false)
   const [savedNotice, setSavedNotice] = useState('')
+  const [ownerHidden, setOwnerHidden] = useState(() => isOwnerIgnored())
   const [bulkStatus, setBulkStatus] = useState('')
   const fileInputRef = useRef(null)
 
   useEffect(() => {
     if (!isOpen || !authed) return
+    setOwnerIgnored(true)
+    setOwnerHidden(true)
     refreshData()
   }, [isOpen, authed])
 
@@ -598,19 +603,42 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
             <div className="mx-auto max-w-6xl">
               {tab === 'analytics' && (
                 <div className="space-y-6">
-                  {/* Action row with Reset Analytics button */}
+                  {/* Action row with Reset Analytics & Owner Exclude toggle */}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs text-espresso-muted">
-                      Visits to <code className="font-bold">/admin</code> are automatically excluded from view counts.
+                      Bots, review crawlers &amp; signed-in admin devices are excluded automatically.
+                      Sign in once on your phone to hide it too.
                     </p>
-                    <button
-                      type="button"
-                      onClick={handleClearAnalytics}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-3.5 py-1.5 text-xs font-bold text-red-700 transition hover:bg-red-600 hover:text-white"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Clear All Views
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = !ownerHidden
+                          setOwnerIgnored(next)
+                          setOwnerHidden(next)
+                          flashNotice(
+                            next
+                              ? 'Your visits on this device are now hidden!'
+                              : 'Tracking re-enabled on this device.'
+                          )
+                        }}
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                          ownerHidden
+                            ? 'bg-emerald-soft text-emerald-silk'
+                            : 'border border-espresso/15 bg-ivory-pure text-espresso-muted hover:text-espresso'
+                        }`}
+                      >
+                        {ownerHidden ? 'My Device: Hidden' : 'My Device: Counted'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleClearAnalytics}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-3.5 py-1.5 text-xs font-bold text-red-700 transition hover:bg-red-600 hover:text-white"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Clear All Views
+                      </button>
+                    </div>
                   </div>
 
                   {/* Top KPI Summary */}

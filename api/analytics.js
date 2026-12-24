@@ -40,17 +40,19 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === 'POST') {
-      // Ignore automated link-preview crawlers, search bots & headless checks
+      const body = req.body || {}
+      const eventType = String(body.event_type || '')
+
+      // Ignore automated link-preview crawlers, Google Ads/Merchant reviewers, search bots & headless checks
       const ua = String(req.headers['user-agent'] || '').toLowerCase()
       const isBot =
-        /bot|crawler|spider|slurp|preview|headless|facebookexternalhit|facebot|whatsapp|twitterbot|linkedinbot|telegrambot|slackbot|discordbot|pinterest|googlebot|bingbot|vercel|lighthouse|uptime|monitor|pingdom|curl|wget|python-requests/i.test(
+        /bot|crawler|spider|slurp|preview|headless|adsbot|mediapartners|google-inspectiontool|merchant|pagespeed|gtmetrix|playwright|puppeteer|phantom|selenium|facebookexternalhit|facebot|whatsapp|twitterbot|linkedinbot|telegrambot|slackbot|discordbot|pinterest|googlebot|bingbot|vercel|lighthouse|uptime|monitor|pingdom|curl|wget|python|axios|node-fetch|go-http-client|httpclient|java\//i.test(
           ua
         )
-      if (isBot) {
+      if (isBot && eventType !== 'order_paid') {
         return res.status(200).json({ configured: true, ignored: 'bot' })
       }
 
-      const body = req.body || {}
       // Automatically enrich with Vercel Geo City & Region (free headers on Vercel!)
       const rawCity = req.headers['x-vercel-ip-city']
         ? decodeURIComponent(String(req.headers['x-vercel-ip-city']))
@@ -60,7 +62,23 @@ export default async function handler(req, res) {
         : ''
       const cityLabel = rawCity ? (region ? `${rawCity}, ${region}` : rawCity) : ''
 
+      // Ignore known automated cloud / ad-review data centers (e.g., Google Council Bluffs, OVH Beauharnois)
+      const lowerCity = rawCity.toLowerCase()
+      const isDataCenter =
+        /^(council bluffs|beauharnois|the dalles|boardman|prineville|quincy|altoona|ashburn|st ghislain|saint-ghislain|eemshaven|hamina|lulea|changhua|groningen|lenoir|moncks corner|papillion|henderson|mayes county)$/i.test(
+          lowerCity
+        )
+      if (isDataCenter && eventType !== 'order_paid') {
+        return res.status(200).json({ configured: true, ignored: 'datacenter' })
+      }
+
       const baseSession = String(body.session_id || 'guest|Guest|Direct|Unknown')
+      const meta = parseSessionMeta(baseSession)
+      // Ignore automated/headless page views reporting device "Other" / "Unknown"
+      if (eventType === 'page_view' && (meta.device === 'Other' || meta.device === 'Unknown')) {
+        return res.status(200).json({ configured: true, ignored: 'device' })
+      }
+
       const enrichedSession = `${baseSession}|${cityLabel}`.slice(0, 180)
 
       const r = await fetch(`${supabaseUrl}/rest/v1/analytics_events`, {
