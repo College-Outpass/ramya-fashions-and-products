@@ -8,6 +8,7 @@ create table if not exists public.orders (
   razorpay_order_id text,
   customer_name text not null,
   customer_phone text not null,
+  customer_email text default '',
   address text not null,
   city text not null,
   state text not null,
@@ -65,3 +66,6 @@ create policy "allow_all_analytics" on public.analytics_events for all using (tr
 
 drop policy if exists "allow_all_stock" on public.stock_overrides;
 create policy "allow_all_stock" on public.stock_overrides for all using (true) with check (true);
+
+-- Safe migration if public.orders already existed before email receipts were added
+alter table public.orders add column if not exists customer_email text default '';

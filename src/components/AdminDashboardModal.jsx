@@ -173,7 +173,27 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
     } catch {
       // ignore if offline
     }
-    flashNotice(`Saved tracking for ${order.order_ref}!`)
+
+    // Automatically send shipping / tracking email if customer email is on file
+    let emailNote = ''
+    if (order.customer_email) {
+      try {
+        const res = await fetch('/api/send-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'shipping_update',
+            order: { ...order, ...patch },
+          }),
+        })
+        const data = await res.json().catch(() => ({}))
+        if (data?.sent) emailNote = ' & email sent!'
+        else if (data?.configured === false) emailNote = ' (add RESEND_API_KEY for emails)'
+      } catch {
+        // ignore email network error so save still succeeds
+      }
+    }
+    flashNotice(`Saved tracking for ${order.order_ref}${emailNote || '!'}`)
   }
 
   const handleSaveStock = async (code) => {

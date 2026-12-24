@@ -51,24 +51,26 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
   const [form, setForm] = useState({
     name: '',
     phone: '',
+    email: '',
     address: '',
     city: '',
     state: '',
     pincode: '',
   })
 
-  // Auto-fill saved delivery address for signed-in customers
+  // Auto-fill saved delivery address & email for signed-in customers
   useEffect(() => {
     if (!isOpen) return
     const customer = getActiveCustomer()
-    if (customer?.savedAddress) {
+    if (customer) {
       setForm((prev) => ({
-        name: prev.name || customer.savedAddress.name || customer.name || '',
-        phone: prev.phone || customer.savedAddress.phone || customer.phone || '',
-        address: prev.address || customer.savedAddress.address || '',
-        city: prev.city || customer.savedAddress.city || '',
-        state: prev.state || customer.savedAddress.state || '',
-        pincode: prev.pincode || customer.savedAddress.pincode || '',
+        name: prev.name || customer.savedAddress?.name || customer.name || '',
+        phone: prev.phone || customer.savedAddress?.phone || customer.phone || '',
+        email: prev.email || customer.email || '',
+        address: prev.address || customer.savedAddress?.address || '',
+        city: prev.city || customer.savedAddress?.city || '',
+        state: prev.state || customer.savedAddress?.state || '',
+        pincode: prev.pincode || customer.savedAddress?.pincode || '',
       }))
     }
   }, [isOpen])
@@ -120,6 +122,10 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
     const cleanPhone = form.phone.replace(/\D/g, '').slice(-10)
     if (!/^\d{10}$/.test(cleanPhone)) {
       return setError('Please enter a valid 10-digit mobile number.')
+    }
+    const cleanEmail = form.email.trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return setError('Please enter a valid email address to receive your order receipt.')
     }
     if (form.address.trim().length < 8) {
       return setError('Please enter your complete delivery address.')
@@ -177,6 +183,7 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
         order_id: orderData.orderId,
         prefill: {
           name: form.name.trim(),
+          email: cleanEmail,
           contact: `+91${cleanPhone}`,
         },
         notes: {
@@ -199,6 +206,7 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
                 razorpay_order_id: verifyData.orderId || orderData.orderId,
                 customer_name: form.name.trim(),
                 customer_phone: cleanPhone,
+                customer_email: cleanEmail,
                 address: form.address.trim(),
                 city: form.city.trim(),
                 state: form.state.trim(),
@@ -223,6 +231,13 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(verifiedOrder),
+              }).catch(() => {})
+
+              // Auto-send branded confirmation receipt email to customer & owner copy
+              fetch('/api/send-email', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ type: 'order_confirmation', order: verifiedOrder }),
               }).catch(() => {})
 
               // Auto-deduct ordered stock in Supabase
@@ -358,6 +373,19 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
                     className="price-num w-full rounded-xl border border-espresso/15 bg-ivory-pure px-3.5 py-2.5 text-sm outline-none transition focus:border-emerald-silk focus:ring-2 focus:ring-emerald-silk/15"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-espresso-soft">
+                  Email for Receipt &amp; Tracking *
+                </label>
+                <input
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  placeholder="you@example.com"
+                  className="w-full rounded-xl border border-espresso/15 bg-ivory-pure px-3.5 py-2.5 text-sm outline-none transition focus:border-emerald-silk focus:ring-2 focus:ring-emerald-silk/15"
+                />
               </div>
 
               <div>
