@@ -185,9 +185,13 @@ export default function App() {
     return () => sub?.subscription?.unsubscribe()
   }, [])
 
-  // Support shared saree deep link (?saree=KBR-01) on first load
+  // Support shared saree deep link (?saree=KBR-01) and policy links (?policy=returns) on first load
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
+    const policy = params.get('policy')
+    if (policy && ['shipping', 'returns', 'privacy', 'terms'].includes(policy.toLowerCase())) {
+      setPolicyTab(policy.toLowerCase())
+    }
     const code = params.get('saree')
     if (!code) return
     const target = liveSarees.find((s) => s.code.toLowerCase() === code.trim().toLowerCase())
