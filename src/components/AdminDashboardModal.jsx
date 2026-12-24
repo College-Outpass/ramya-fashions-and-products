@@ -23,10 +23,16 @@ import {
   Users,
   Trash2,
   TrendingUp,
+  ExternalLink,
 } from 'lucide-react'
 import AdminFinanceTab from './AdminFinanceTab'
 import { SAREE_SHADES, formatINR, getSareePrice } from '../data/sarees'
-import { COURIERS, ORDER_STATUSES, buildCustomerTrackingWhatsApp } from '../data/couriers'
+import {
+  COURIERS,
+  ORDER_STATUSES,
+  buildCustomerTrackingWhatsApp,
+  getCourierTrackingUrl,
+} from '../data/couriers'
 import {
   readLocalAnalytics,
   clearLocalAnalytics,
@@ -960,6 +966,27 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
                             <MessageCircle className="h-3.5 w-3.5 text-zari-bright" />
                             Send Tracking to Customer WhatsApp
                           </a>
+                          {(() => {
+                            const trackUrl = getCourierTrackingUrl(order.courier_name, order.tracking_id)
+                            if (!trackUrl) return null
+                            return (
+                              <a
+                                href={trackUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                onClick={() => {
+                                  if (order.tracking_id) {
+                                    navigator.clipboard?.writeText(order.tracking_id).catch(() => {})
+                                    flashNotice(`Copied AWB ${order.tracking_id} & opened tracker!`)
+                                  }
+                                }}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-espresso/20 bg-white px-4 py-2.5 text-xs font-bold text-espresso transition hover:border-emerald-silk hover:text-emerald-silk"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                                Open Courier Tracking
+                              </a>
+                            )
+                          })()}
                         </div>
                       </div>
                     ))

@@ -15,7 +15,7 @@ import {
   Lock,
 } from 'lucide-react'
 import { STORE_CONFIG, formatINR, buildWhatsAppUrl } from '../data/sarees'
-import { ORDER_STATUSES, getCourierByName } from '../data/couriers'
+import { ORDER_STATUSES, getCourierByName, getCourierTrackingUrl } from '../data/couriers'
 import { readLocalOrders } from '../utils/analytics'
 import { supabase, isSupabaseConfigured } from '../utils/supabaseClient'
 
@@ -608,35 +608,7 @@ export default function CustomerAccountModal({ isOpen, onClose, initialTab = 'or
                           ORDER_STATUSES.indexOf(order.status || 'Confirmed')
                         )
                         const courier = getCourierByName(order.courier_name)
-                        const handleGuestTrack = (e) => {
-    e?.preventDefault()
-    const q = guestQuery.trim()
-    if (!q) {
-      setError('Enter your Order ID (e.g. RF-...), 10-digit mobile number, or checkout email.')
-      return
-    }
-    const isRef = /^RF-/i.test(q)
-    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(q)
-    const digits = !isRef && !isEmail ? q.replace(/\D/g, '').slice(-10) : ''
-    if (!isRef && !isEmail && digits.length !== 10) {
-      setError('Enter a valid Order ID (RF-...), 10-digit mobile number, or email address.')
-      return
-    }
-    setError('')
-    const normalized = isRef ? q.toUpperCase() : isEmail ? q.toLowerCase() : digits
-    loadOrdersFor(normalized)
-    if (!user) {
-      persistActiveUser({
-        name: 'Guest',
-        email: isEmail ? normalized : 'guest@ramya',
-        phone: digits,
-        lastQuery: normalized,
-      })
-    }
-    setTab('orders')
-  }
-
-  return (
+                        return (
                           <div
                             key={order.order_ref}
                             className="rounded-2xl border border-zari/30 bg-ivory-pure p-4 shadow-sm"
@@ -653,35 +625,7 @@ export default function CustomerAccountModal({ isOpen, onClose, initialTab = 'or
                             <div className="my-3.5 grid grid-cols-4 gap-1 text-center">
                               {ORDER_STATUSES.map((st, idx) => {
                                 const done = idx <= statusIdx
-                                const handleGuestTrack = (e) => {
-    e?.preventDefault()
-    const q = guestQuery.trim()
-    if (!q) {
-      setError('Enter your Order ID (e.g. RF-...), 10-digit mobile number, or checkout email.')
-      return
-    }
-    const isRef = /^RF-/i.test(q)
-    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(q)
-    const digits = !isRef && !isEmail ? q.replace(/\D/g, '').slice(-10) : ''
-    if (!isRef && !isEmail && digits.length !== 10) {
-      setError('Enter a valid Order ID (RF-...), 10-digit mobile number, or email address.')
-      return
-    }
-    setError('')
-    const normalized = isRef ? q.toUpperCase() : isEmail ? q.toLowerCase() : digits
-    loadOrdersFor(normalized)
-    if (!user) {
-      persistActiveUser({
-        name: 'Guest',
-        email: isEmail ? normalized : 'guest@ramya',
-        phone: digits,
-        lastQuery: normalized,
-      })
-    }
-    setTab('orders')
-  }
-
-  return (
+                                return (
                                   <div key={st} className="flex flex-col items-center gap-1">
                                     <span
                                       className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold ${
@@ -722,7 +666,7 @@ export default function CustomerAccountModal({ isOpen, onClose, initialTab = 'or
                                 </div>
                                 {courier && (
                                   <a
-                                    href={courier.url}
+                                    href={getCourierTrackingUrl(order.courier_name, order.tracking_id) || courier.url}
                                     target="_blank"
                                     rel="noreferrer"
                                     className="mt-2 inline-flex items-center gap-1 font-bold text-emerald-silk underline"

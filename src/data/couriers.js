@@ -25,6 +25,16 @@ export const COURIERS = [
     name: 'Delhivery',
     url: 'https://www.delhivery.com/tracking',
   },
+  {
+    id: 'shiprocket',
+    name: 'Shiprocket',
+    url: 'https://shiprocket.co/tracking/',
+  },
+  {
+    id: 'amazon-shipping',
+    name: 'Amazon Shipping',
+    url: 'https://track.amazon.in/',
+  },
 ]
 
 export const ORDER_STATUSES = ['Confirmed', 'Packed', 'Dispatched', 'Delivered']
@@ -36,8 +46,18 @@ export function getCourierByName(name) {
   )
 }
 
+export function getCourierTrackingUrl(courierName, trackingId = '') {
+  const courier = getCourierByName(courierName)
+  if (!courier) return ''
+  const awb = String(trackingId || '').trim()
+  if (courier.id === 'shiprocket' && awb) {
+    return `https://shiprocket.co/tracking/${encodeURIComponent(awb)}`
+  }
+  return courier.url
+}
+
 export function buildCustomerTrackingWhatsApp(order) {
-  const courier = getCourierByName(order.courier_name)
+  const trackingUrl = getCourierTrackingUrl(order.courier_name, order.tracking_id)
   const cleanPhone = String(order.customer_phone || '').replace(/\D/g, '').slice(-10)
   const lines = [
     `Hello ${order.customer_name}! Your order from *Ramya Fashions and Products* has been *${order.status}*! 🎉`,
@@ -45,7 +65,7 @@ export function buildCustomerTrackingWhatsApp(order) {
     `Order ID: *${order.order_ref}*`,
     ...(order.courier_name ? [`Courier: *${order.courier_name}*`] : []),
     ...(order.tracking_id ? [`Tracking ID: *${order.tracking_id}*`] : []),
-    ...(courier ? [`Track here: ${courier.url}`] : []),
+    ...(trackingUrl ? [`Track here: ${trackingUrl}`] : []),
     '',
     'Estimated delivery: *5 to 7 working days*.',
     'Thank you for shopping with us! 💛',

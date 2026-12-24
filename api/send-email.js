@@ -18,6 +18,8 @@ const COURIER_URLS = {
   'st courier': 'https://stcourier.com/track/shipment',
   'india post': 'https://www.indiapost.gov.in/',
   delhivery: 'https://www.delhivery.com/tracking',
+  shiprocket: 'https://shiprocket.co/tracking/',
+  'amazon shipping': 'https://track.amazon.in/',
 }
 
 function escapeHtml(val) {
@@ -33,8 +35,12 @@ function formatINR(num) {
   return `₹${Number(num || 0).toLocaleString('en-IN')}`
 }
 
-function getCourierUrl(name) {
+function getCourierUrl(name, trackingId = '') {
   const key = String(name || '').trim().toLowerCase()
+  const awb = String(trackingId || '').trim()
+  if (key === 'shiprocket' && awb) {
+    return `https://shiprocket.co/tracking/${encodeURIComponent(awb)}`
+  }
   return COURIER_URLS[key] || ''
 }
 
@@ -179,7 +185,7 @@ function buildConfirmationHtml(order, isOwnerCopy = false) {
 
 function buildShippingHtml(order) {
   const status = order.status || 'Dispatched'
-  const courierUrl = getCourierUrl(order.courier_name)
+  const courierUrl = getCourierUrl(order.courier_name, order.tracking_id)
   const heading = `Order ${escapeHtml(status)} — ${escapeHtml(order.order_ref)}`
 
   const statusNote =
