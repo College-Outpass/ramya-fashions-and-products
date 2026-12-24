@@ -229,6 +229,12 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
               trackEvent('order_paid', { code: orderRef, name: form.name.trim() })
               // Report verified purchase to Google Ads / Google Tag
               if (typeof window.gtag === 'function') {
+                window.gtag('event', 'conversion', {
+                  send_to: 'AW-18654459754/wLQmCPPz5dMdEOrukb9F',
+                  value: grandTotal,
+                  currency: 'INR',
+                  transaction_id: orderRef,
+                })
                 window.gtag('event', 'purchase', {
                   transaction_id: orderRef,
                   value: grandTotal,
