@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import Tilt3DCard from './Tilt3DCard'
 import { getCollectionTheme } from './CollectionCarousel'
+import { useHorizontalScroll } from '../utils/useHorizontalScroll'
 import {
   COLLECTIONS,
   SAREE_SHADES,
@@ -34,6 +35,9 @@ export default function ShadeStudio3D({
   )
   const [isTransitioning, setIsTransitioning] = useState(false)
   const filmstripRef = useRef(null)
+  const tabsRef = useRef(null)
+  useHorizontalScroll(filmstripRef)
+  useHorizontalScroll(tabsRef)
 
   useEffect(() => {
     setActiveView('flat')
@@ -130,7 +134,10 @@ export default function ShadeStudio3D({
 
         {/* Single-row scrollable collection tabs */}
         <div className="mt-8 flex justify-center">
-          <div className="flex max-w-full snap-x snap-mandatory gap-2 overflow-x-auto rounded-full border border-espresso/12 bg-ivory-pure/85 p-1.5 shadow-sm backdrop-blur-sm [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div
+            ref={tabsRef}
+            className="flex max-w-full cursor-grab snap-x snap-mandatory gap-2 overflow-x-auto rounded-full border border-espresso/12 bg-ivory-pure/85 p-1.5 shadow-sm backdrop-blur-sm [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
             {COLLECTIONS.map((col, idx) => {
               const count = sarees.filter((s) => s.collectionId === col.id).length
               const isColActive = activeCollection === col.id
@@ -312,7 +319,7 @@ export default function ShadeStudio3D({
             <div className="mt-7">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-[0.18em] text-espresso-soft">
-                  Browse Shades ({collectionSarees.length})
+                  Browse Shades ({collectionSarees.length}) · Wheel / Drag
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -336,7 +343,7 @@ export default function ShadeStudio3D({
 
               <div
                 ref={filmstripRef}
-                className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="flex cursor-grab snap-x snap-mandatory gap-2.5 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 {collectionSarees.map((saree) => {
                   const isActive = saree.id === selectedSaree.id

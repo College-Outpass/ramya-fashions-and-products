@@ -1,11 +1,15 @@
+import { useRef } from 'react'
 import { Sparkles } from 'lucide-react'
 import { CATEGORIES } from '../data/sarees'
+import { useHorizontalScroll } from '../utils/useHorizontalScroll'
 
 /**
  * Horizontal swipeable Categories / New Collections slider strip
  * positioned right under the Hero — Myntra / Fabindia style, ready for future collections.
  */
 export default function CategorySlider({ onComingSoon, onSelectCategory }) {
+  const sliderRef = useRef(null)
+  useHorizontalScroll(sliderRef)
   return (
     <section
       aria-label="Shop by category"
@@ -24,7 +28,10 @@ export default function CategorySlider({ onComingSoon, onSelectCategory }) {
           </span>
         </div>
 
-        <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-4">
+        <div
+          ref={sliderRef}
+          className="flex cursor-grab gap-3 overflow-x-auto pb-2 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-4"
+        >
           {CATEGORIES.map((cat) => {
             const isLive = cat.status === 'live'
             const inner = (

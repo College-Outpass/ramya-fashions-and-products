@@ -1,6 +1,7 @@
 import { useRef, useState, useEffect, useCallback } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { STORE_CONFIG, formatINR } from '../data/sarees'
+import { useHorizontalScroll } from '../utils/useHorizontalScroll'
 
 // Distinct heritage silk shading themes so every collection feels unique
 export const COLLECTION_THEMES = [
@@ -67,6 +68,7 @@ export function getCollectionTheme(index) {
 
 export default function CollectionCarousel({ collections, sarees, onOpenCollection }) {
   const railRef = useRef(null)
+  useHorizontalScroll(railRef)
   const [canPrev, setCanPrev] = useState(false)
   const [canNext, setCanNext] = useState(true)
   const [scrollPct, setScrollPct] = useState(0)
@@ -99,7 +101,7 @@ export default function CollectionCarousel({ collections, sarees, onOpenCollecti
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-espresso-muted">
-            {collections.length} Collections · Scroll horizontally →
+            {collections.length} Collections · Scroll wheel, drag or swipe →
           </span>
         </div>
 
@@ -129,7 +131,7 @@ export default function CollectionCarousel({ collections, sarees, onOpenCollecti
       <div
         ref={railRef}
         onScroll={syncScrollState}
-        className="flex snap-x snap-mandatory gap-5 overflow-x-auto px-1 pb-5 pt-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-6"
+        className="flex cursor-grab snap-x snap-mandatory gap-5 overflow-x-auto px-1 pb-5 pt-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-6"
       >
         {collections.map((col, idx) => {
           const colItems = sarees.filter((s) => s.collectionId === col.id)
