@@ -323,7 +323,7 @@ export default function ShadeStudio3D({
             <div className="mt-7">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-[0.18em] text-espresso-soft">
-                  Browse Shades ({collectionSarees.length}) · Wheel / Drag
+                  Shades ({collectionSarees.length})
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button

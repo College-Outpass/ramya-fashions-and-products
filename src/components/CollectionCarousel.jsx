@@ -97,34 +97,26 @@ export default function CollectionCarousel({ collections, sarees, onOpenCollecti
 
   return (
     <div className="relative mt-10">
-      {/* Top row: Swipe hint + Arrow controls */}
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-espresso-muted">
-            {collections.length} Collections · Scroll wheel, drag or swipe →
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => scrollByCard(-1)}
-            disabled={!canPrev}
-            aria-label="Scroll categories left"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-espresso/15 bg-ivory-pure text-espresso shadow-sm transition hover:border-emerald-silk hover:bg-emerald-silk hover:text-ivory-pure disabled:cursor-not-allowed disabled:opacity-35"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollByCard(1)}
-            disabled={!canNext}
-            aria-label="Scroll categories right"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-espresso/15 bg-ivory-pure text-espresso shadow-sm transition hover:border-emerald-silk hover:bg-emerald-silk hover:text-ivory-pure disabled:cursor-not-allowed disabled:opacity-35"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
+      {/* Arrow controls aligned cleanly right */}
+      <div className="mb-3 flex items-center justify-end gap-2">
+        <button
+          type="button"
+          onClick={() => scrollByCard(-1)}
+          disabled={!canPrev}
+          aria-label="Scroll categories left"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-espresso/15 bg-ivory-pure text-espresso shadow-sm transition hover:border-emerald-silk hover:bg-emerald-silk hover:text-ivory-pure disabled:cursor-not-allowed disabled:opacity-35"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => scrollByCard(1)}
+          disabled={!canNext}
+          aria-label="Scroll categories right"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-espresso/15 bg-ivory-pure text-espresso shadow-sm transition hover:border-emerald-silk hover:bg-emerald-silk hover:text-ivory-pure disabled:cursor-not-allowed disabled:opacity-35"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
       </div>
 
       {/* Single-row horizontal scrolling rail */}
@@ -156,11 +148,15 @@ export default function CollectionCarousel({ collections, sarees, onOpenCollecti
                   className="aspect-[4/4.2] w-full object-cover object-top transition duration-700 group-hover:scale-105"
                 />
                 <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-                  <span
-                    className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider shadow ${theme.badgeBg}`}
-                  >
-                    {isNewest ? 'New · Live Now' : `0${idx + 1} · Live`}
-                  </span>
+                  {isNewest ? (
+                    <span
+                      className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider shadow ${theme.badgeBg}`}
+                    >
+                      New Arrival
+                    </span>
+                  ) : (
+                    <span />
+                  )}
                   {colDiscount > 0 && (
                     <span className="zari-shimmer rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-espresso-deep shadow">
                       {colDiscount}% Off
