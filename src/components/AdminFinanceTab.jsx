@@ -71,6 +71,7 @@ export default function AdminFinanceTab({ orders = [], uniqueVisitors = 0, admin
   const hydratedRef = useRef(false)
   const skipNextSyncRef = useRef(false)
   const [showSettings, setShowSettings] = useState(false)
+  const [expError, setExpError] = useState('')
   const [range, setRange] = useState('all') // 'all' | 'this-month' | 'last-30' | 'last-month' | 'YYYY-MM'
   const [expForm, setExpForm] = useState(() => {
     const now = new Date()
@@ -419,14 +420,19 @@ export default function AdminFinanceTab({ orders = [], uniqueVisitors = 0, admin
   const handleAddExpense = (e) => {
     e.preventDefault()
     const amount = Math.round(Number(expForm.amount) || 0)
-    if (!expForm.title.trim() || amount <= 0) return
+    if (amount <= 0) {
+      setExpError('Please enter a valid amount greater than ₹0.')
+      return
+    }
+    const cleanTitle = expForm.title.trim() || expForm.category || 'Expense'
+    setExpError('')
     setConfig((prev) => ({
       ...prev,
       expenses: [
         {
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           month: expForm.month || thisMonthKey,
-          title: expForm.title.trim(),
+          title: cleanTitle,
           category: expForm.category,
           amount,
         },
@@ -1137,6 +1143,7 @@ export default function AdminFinanceTab({ orders = [], uniqueVisitors = 0, admin
             onChange={(e) => setExpForm({ ...expForm, category: e.target.value })}
             className="rounded-xl border border-espresso/15 bg-ivory px-3 py-2 text-xs font-semibold outline-none focus:border-emerald-silk"
           >
+            <option>Google Ads</option>
             <option>Instagram / Ads</option>
             <option>Domain / Hosting</option>
             <option>Packaging Bulk</option>
@@ -1148,7 +1155,7 @@ export default function AdminFinanceTab({ orders = [], uniqueVisitors = 0, admin
             type="text"
             value={expForm.title}
             onChange={(e) => setExpForm({ ...expForm, title: e.target.value })}
-            placeholder="Note (e.g. Reel boost)"
+            placeholder="Note (optional, e.g. ₹500 ad deposit)"
             className="rounded-xl border border-espresso/15 bg-ivory px-3 py-2 text-xs outline-none focus:border-emerald-silk"
           />
           <input
@@ -1167,6 +1174,9 @@ export default function AdminFinanceTab({ orders = [], uniqueVisitors = 0, admin
             Add Expense
           </button>
         </form>
+        {expError && (
+          <p className="mt-2 text-xs font-semibold text-red-700">{expError}</p>
+        )}
 
         {config.expenses.length > 0 && (
           <div className="mt-4 divide-y divide-espresso/8">
