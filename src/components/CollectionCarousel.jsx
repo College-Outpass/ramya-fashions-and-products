@@ -132,7 +132,7 @@ export default function CollectionCarousel({ collections, sarees, onOpenCollecti
           const colDiscount = Math.round(((col.mrp - col.offerPrice) / col.mrp) * 100)
           const previewSwatches = colItems.slice(0, 6)
           const theme = getCollectionTheme(idx)
-          const isNewest = idx === collections.length - 1
+          const isNewest = idx === 0
 
           return (
             <button

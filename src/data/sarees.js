@@ -64,10 +64,11 @@ export const CURATED_COLLECTIONS = [
   },
 ]
 
+// Ordered newest → oldest so newly added collections always appear FIRST everywhere
 export const COLLECTIONS = [
   ...CURATED_COLLECTIONS,
   ...(Array.isArray(autoData?.collections) ? autoData.collections : []),
-]
+].reverse()
 
 const SOFT_META = {
   collectionId: 'kubera-soft',
@@ -475,16 +476,7 @@ const AUTO_LIVE_CATEGORIES = (Array.isArray(autoData?.collections) ? autoData.co
 )
 
 export const CATEGORIES = [
-  {
-    id: 'soft-silk',
-    collectionId: 'kubera-soft',
-    name: 'Soft Silk',
-    subtitle: 'Kubera Soft · 12 Shades · ₹999',
-    image: `${SOFT_SILK_DIR}/1.jpeg`,
-    status: 'live',
-    target: '#collection',
-    badge: 'Live Now',
-  },
+  ...[...AUTO_LIVE_CATEGORIES].reverse(),
   {
     id: 'kubera-fancy',
     collectionId: 'kubera-fancy',
@@ -495,7 +487,16 @@ export const CATEGORIES = [
     target: '#collection',
     badge: 'Live Now',
   },
-  ...AUTO_LIVE_CATEGORIES,
+  {
+    id: 'soft-silk',
+    collectionId: 'kubera-soft',
+    name: 'Soft Silk',
+    subtitle: 'Kubera Soft · 12 Shades · ₹999',
+    image: `${SOFT_SILK_DIR}/1.jpeg`,
+    status: 'live',
+    target: '#collection',
+    badge: 'Live Now',
+  },
   {
     id: 'kanchipuram',
     name: 'Kanchipuram Silk',
