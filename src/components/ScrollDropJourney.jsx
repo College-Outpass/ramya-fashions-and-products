@@ -95,11 +95,19 @@ export default function ScrollDropJourney() {
       aria-label="Scroll-driven saree showcase"
     >
       <div className="sticky top-0 flex h-screen w-full items-center overflow-hidden px-5 md:px-10">
+        {/* Subtle faded cream-gold silk drape echoing the hero without distracting from the saree */}
+        <img
+          src="/hero-ivory-silk.jpg"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover opacity-25 transition-transform duration-700"
+          style={{ transform: `scale(${1.04 + p * 0.04}) translate3d(${(p - 0.5) * -18}px, 0, 0)` }}
+        />
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'radial-gradient(circle at 50% 52%, rgba(212,168,75,0.14) 0%, rgba(244,236,223,0.4) 55%, rgba(251,247,241,0) 80%)',
+              'radial-gradient(circle at 50% 52%, rgba(212,168,75,0.12) 0%, rgba(244,236,223,0.62) 55%, rgba(244,236,223,0.85) 100%)',
           }}
         />
 
