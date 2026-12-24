@@ -1,61 +1,23 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 
-const BORDER_THEMES = {
-  gold: {
-    body: [1.0, 1.0, 1.0],
-    border: [0.83, 0.66, 0.29],
-    strength: 0.0, // Original untouched antique gold hero silk
-    sheen: [1.0, 0.96, 0.86],
-    veil: '251, 247, 241',
-  },
-  lotus: {
-    body: [1.0, 0.955, 0.965],
-    border: [0.82, 0.24, 0.42], // Lotus Rose zari border
-    strength: 0.92,
-    sheen: [1.0, 0.86, 0.9],
-    veil: '253, 244, 246',
-  },
-  emerald: {
-    body: [0.945, 0.99, 0.965],
-    border: [0.1, 0.44, 0.3], // Bottle / Emerald Green zari border
-    strength: 0.95,
-    sheen: [0.84, 0.98, 0.91],
-    veil: '242, 249, 245',
-  },
-  plum: {
-    body: [0.975, 0.95, 0.995],
-    border: [0.54, 0.16, 0.56], // Royal Plum / Magenta zari border
-    strength: 0.94,
-    sheen: [0.95, 0.86, 1.0],
-    veil: '248, 243, 251',
-  },
-  peacock: {
-    body: [0.94, 0.985, 0.995],
-    border: [0.09, 0.47, 0.56], // Peacock Teal zari border
-    strength: 0.95,
-    sheen: [0.84, 0.97, 1.0],
-    veil: '241, 248, 250',
-  },
-}
-
 /**
  * Razor-sharp REAL cloth-in-the-wind WebGL animation:
- * Maps the actual high-resolution woven silk saree photography (/hero-ivory-silk.jpg
- * and /craft-espresso-silk.jpg) directly onto a 3D cloth plane with gentle continuous
- * traveling breeze waves + dynamic colored metallic zari border recoloring per section.
- * Automatically pauses rendering when scrolled off-screen for silky 60fps everywhere.
+ * Maps your actual high-resolution silk drape photography directly onto a WebGL shader
+ * plane with organic multi-frequency traveling breeze waves, subtle mouse breeze push,
+ * and gliding sunlit sheen. Automatically pauses rendering off-screen for smooth 60fps.
  */
 export default function SilkBackground3D({
   variant = 'hero',
-  borderTheme = 'gold',
+  src: srcProp,
+  waveSide = 'right', // 'right' | 'left' (side of the *source image* where the silk folds sit)
   mirrorX = false,
   veilOpacity = 0,
+  veilColor = '252, 248, 241',
 }) {
   const containerRef = useRef(null)
   const fallbackImgRef = useRef(null)
-  const src = variant === 'hero' ? '/hero-ivory-silk.jpg' : '/craft-espresso-silk.jpg'
-  const theme = BORDER_THEMES[borderTheme] || BORDER_THEMES.gold
+  const src = srcProp || (variant === 'hero' ? '/silk-gold.jpg' : '/craft-espresso-silk.jpg')
 
   useEffect(() => {
     const container = containerRef.current
@@ -97,11 +59,8 @@ export default function SilkBackground3D({
       uResolution: { value: new THREE.Vector2(width, height) },
       uImageAspect: { value: 16 / 9 },
       uIsHero: { value: variant === 'hero' ? 1.0 : 0.0 },
+      uWaveLeft: { value: waveSide === 'left' ? 1.0 : 0.0 },
       uMirrorX: { value: mirrorX ? 1.0 : 0.0 },
-      uBodyTint: { value: new THREE.Vector3(...theme.body) },
-      uBorderTint: { value: new THREE.Vector3(...theme.border) },
-      uTintStrength: { value: theme.strength },
-      uSheenColor: { value: new THREE.Vector3(...theme.sheen) },
     }
 
     const vertexShader = /* glsl */ `
@@ -119,11 +78,8 @@ export default function SilkBackground3D({
       uniform vec2 uResolution;
       uniform float uImageAspect;
       uniform float uIsHero;
+      uniform float uWaveLeft;
       uniform float uMirrorX;
-      uniform vec3 uBodyTint;
-      uniform vec3 uBorderTint;
-      uniform float uTintStrength;
-      uniform vec3 uSheenColor;
       varying vec2 vUv;
 
       vec2 coverUv(vec2 uv, float screenAspect, float imageAspect) {
@@ -141,14 +97,16 @@ export default function SilkBackground3D({
         float screenAspect = uResolution.x / max(uResolution.y, 1.0);
         vec2 baseUv = coverUv(coord, screenAspect, uImageAspect);
 
-        // Strongest wind movement where the silk cloth flows
+        // Concentrate breeze motion where the embroidered silk folds sit
+        float sideAxis = uWaveLeft > 0.5 ? (1.0 - coord.x) : coord.x;
         float clothMask = uIsHero > 0.5
-          ? smoothstep(0.14, 0.78, coord.x * 0.75 + (1.0 - coord.y) * 0.45)
+          ? smoothstep(0.14, 0.72, sideAxis * 0.78 + (1.0 - coord.y) * 0.42)
           : (1.0 - smoothstep(0.15, 0.55, distance(coord, vec2(0.5)) * 1.15));
 
-        // Multi-frequency traveling breeze waves
-        float w1 = sin(coord.x * 4.8 - uTime * 1.25 + coord.y * 2.2);
-        float w2 = cos(coord.y * 6.2 + uTime * 0.95 - coord.x * 2.8);
+        // Organic multi-frequency traveling breeze waves
+        float dir = uWaveLeft > 0.5 ? 1.0 : -1.0;
+        float w1 = sin(coord.x * 4.8 * dir - uTime * 1.25 + coord.y * 2.2);
+        float w2 = cos(coord.y * 6.2 + uTime * 0.95 - coord.x * 2.8 * dir);
         float w3 = sin((coord.x + coord.y) * 9.0 - uTime * 1.55) * 0.45;
 
         vec2 ripple = vec2(
@@ -161,26 +119,10 @@ export default function SilkBackground3D({
         vec2 finalUv = clamp(baseUv + ripple, 0.002, 0.998);
         vec4 color = texture2D(uTexture, finalUv);
 
-        // Recolor antique gold zari border cleanly to section theme while keeping silk weave crisp
-        if (uTintStrength > 0.01 && uIsHero > 0.5) {
-          float lum = dot(color.rgb, vec3(0.299, 0.587, 0.114));
-          float warmth = max(0.0, color.r - color.b);
-          float zariMask = smoothstep(0.065, 0.24, warmth) * (1.0 - smoothstep(0.84, 0.96, lum) * 0.42);
-          float foldMask = (1.0 - smoothstep(0.58, 0.88, lum)) * 0.32 * clothMask;
-          float totalMask = clamp(max(zariMask, foldMask), 0.0, 1.0);
-
-          vec3 tintedBody = color.rgb * uBodyTint;
-          // Preserve woven light/dark contrast inside the colored zari border
-          vec3 coloredZari = uBorderTint * (0.42 + lum * 0.95);
-          // Metallic highlight glint across ridges
-          coloredZari += vec3(0.18, 0.16, 0.13) * smoothstep(0.58, 0.88, lum) * zariMask;
-          color.rgb = mix(tintedBody, mix(color.rgb, coloredZari, 0.88), totalMask * uTintStrength);
-        }
-
-        // Subtle sunlit sheen gliding across the wave crests
+        // Subtle warm sunlit crest sheen gliding across the silk waves
         float crest = smoothstep(0.2, 1.0, w1 * 0.5 + w2 * 0.35 + 0.15);
-        vec3 sheenColor = uIsHero > 0.5 ? uSheenColor : vec3(0.92, 0.74, 0.36);
-        color.rgb += sheenColor * crest * clothMask * (uIsHero > 0.5 ? 0.055 : 0.07);
+        vec3 sheenColor = uIsHero > 0.5 ? vec3(1.0, 0.97, 0.9) : vec3(0.92, 0.74, 0.36);
+        color.rgb += sheenColor * crest * clothMask * (uIsHero > 0.5 ? 0.045 : 0.07);
 
         gl_FragColor = color;
       }
@@ -300,21 +242,7 @@ export default function SilkBackground3D({
         container.removeChild(renderer.domElement)
       }
     }
-  }, [src, variant, borderTheme, mirrorX])
-
-  // Subtle CSS fallback hue filter matching border theme before WebGL initializes
-  const fallbackFilter =
-    variant !== 'hero' || borderTheme === 'gold'
-      ? undefined
-      : borderTheme === 'lotus'
-        ? 'hue-rotate(-45deg) saturate(1.45)'
-        : borderTheme === 'emerald'
-          ? 'hue-rotate(105deg) saturate(1.3)'
-          : borderTheme === 'plum'
-            ? 'hue-rotate(-95deg) saturate(1.35)'
-            : borderTheme === 'peacock'
-              ? 'hue-rotate(155deg) saturate(1.35)'
-              : undefined
+  }, [src, variant, waveSide, mirrorX])
 
   return (
     <div
@@ -331,13 +259,12 @@ export default function SilkBackground3D({
         className={`h-full w-full object-cover object-center transition-opacity duration-500 ${
           mirrorX ? '-scale-x-100' : ''
         }`}
-        style={fallbackFilter ? { filter: fallbackFilter } : undefined}
       />
       {variant === 'hero' && veilOpacity > 0 && (
         <div
           className="pointer-events-none absolute inset-0"
           style={{
-            background: `linear-gradient(180deg, rgba(${theme.veil}, ${Math.min(0.65, veilOpacity + 0.16)}) 0%, rgba(${theme.veil}, ${veilOpacity}) 18%, rgba(${theme.veil}, ${veilOpacity}) 82%, rgba(${theme.veil}, ${Math.min(0.65, veilOpacity + 0.16)}) 100%)`,
+            background: `linear-gradient(180deg, rgba(${veilColor}, ${Math.min(0.65, veilOpacity + 0.16)}) 0%, rgba(${veilColor}, ${veilOpacity}) 16%, rgba(${veilColor}, ${veilOpacity}) 84%, rgba(${veilColor}, ${Math.min(0.65, veilOpacity + 0.16)}) 100%)`,
           }}
         />
       )}

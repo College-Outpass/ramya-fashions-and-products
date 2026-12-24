@@ -473,7 +473,7 @@ export default function App() {
           (Heritage Silk House editorial aesthetic)
       ============================================= */}
       <section className="relative flex min-h-screen items-center overflow-hidden bg-ivory pt-24 pb-16">
-        <SilkBackground3D variant="hero" />
+        <SilkBackground3D variant="hero" src="/silk-gold.jpg" waveSide="right" />
 
         <div className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-12 px-5 md:px-8 lg:grid-cols-[1.1fr_0.9fr]">
           <div
@@ -582,7 +582,12 @@ export default function App() {
           SECTION 2: DUAL SPOTLIGHT
       ============================================= */}
       <section id="compare" className="reveal-section relative overflow-hidden bg-ivory py-24 md:py-32">
-        <SilkBackground3D variant="hero" borderTheme="emerald" veilOpacity={0.22} />
+        <SilkBackground3D
+          variant="hero"
+          src="/silk-emerald.jpg"
+          waveSide="right"
+          veilOpacity={0.14}
+        />
         <div className="relative z-10 mx-auto max-w-6xl px-5 md:px-8">
           <div className="mx-auto max-w-2xl text-center">
             <span className="text-xs font-bold uppercase tracking-[0.24em] text-zari-deep">
@@ -711,7 +716,13 @@ export default function App() {
           SECTION 4: CATEGORIES FIRST -> SAREE GALLERY
       ============================================= */}
       <section id="collection" className="reveal-section relative scroll-mt-24 overflow-hidden bg-ivory py-24 md:py-32">
-        <SilkBackground3D variant="hero" borderTheme="peacock" veilOpacity={0.32} />
+        <SilkBackground3D
+          variant="hero"
+          src="/silk-teal.jpg"
+          waveSide="left"
+          mirrorX
+          veilOpacity={0.22}
+        />
         <div className="relative z-10 mx-auto max-w-6xl px-5 md:px-8">
           {!activeCollectionMeta ? (
             <>
