@@ -15,16 +15,34 @@ export default async function handler(req, res) {
 
   try {
     const { items = [], customer = {}, receipt } = req.body || {}
-    const UNIT_PRICE_INR = 950 // Authoritative server-side offer price
+    // Authoritative server-side offer prices by collection SKU prefix
+    const getUnitPriceInr = (item) => {
+      const code = String(item?.code || '').trim().toUpperCase()
+      if (code.startsWith('KBF-')) return 1050 // Kubera Silk Fancy Sarees
+      if (code.startsWith('KBR-')) return 950 // Kubera Soft Silk Sarees
+      return null
+    }
 
-    const totalQty = items.reduce((sum, item) => sum + Math.max(0, Number(item.qty) || 0), 0)
+    let totalQty = 0
+    let subtotalInr = 0
+    for (const item of items) {
+      const qty = Math.max(0, Math.floor(Number(item?.qty) || 0))
+      if (qty <= 0) continue
+      const unitPrice = getUnitPriceInr(item)
+      if (unitPrice === null) {
+        return res.status(400).json({ error: `Unknown saree code: ${item?.code || 'missing'}` })
+      }
+      totalQty += qty
+      subtotalInr += qty * unitPrice
+    }
+
     if (totalQty <= 0) {
       return res.status(400).json({ error: 'Your order bag is empty.' })
     }
 
     // Authoritative server-side shipping: ₹100 for 1–2 sarees, ₹150 for 3+ sarees
     const safeShipping = totalQty > 2 ? 150 : 100
-    const totalInr = totalQty * UNIT_PRICE_INR + safeShipping
+    const totalInr = subtotalInr + safeShipping
     const amountPaise = Math.round(totalInr * 100)
 
     const auth = Buffer.from(`${keyId}:${keySecret}`).toString('base64')

@@ -1,6 +1,12 @@
 import { useState, useEffect } from 'react'
 import { X, ShoppingBag, Plus, ChevronLeft, ChevronRight } from 'lucide-react'
-import { STORE_CONFIG, formatINR } from '../data/sarees'
+import {
+  STORE_CONFIG,
+  formatINR,
+  getSareePrice,
+  getSareeMrp,
+  getCollectionById,
+} from '../data/sarees'
 
 export default function LightboxModal({ saree, onClose, onAddToBag, onBuyNow }) {
   const views = saree
@@ -36,7 +42,11 @@ export default function LightboxModal({ saree, onClose, onAddToBag, onBuyNow }) 
   if (!saree) return null
 
   const activeView = views[viewIndex] || views[0]
-  const waMessage = `Hi ${STORE_CONFIG.brandName}! I'm interested in *${saree.name}* (${saree.code}) from the *${STORE_CONFIG.collectionName}* priced at *${formatINR(STORE_CONFIG.offerPrice)}* ${STORE_CONFIG.shippingNote} (MRP ${formatINR(STORE_CONFIG.mrp)}). Is it available?`
+  const offerPrice = getSareePrice(saree)
+  const mrpPrice = getSareeMrp(saree)
+  const savings = Math.max(0, mrpPrice - offerPrice)
+  const collection = getCollectionById(saree.collectionId)
+  const waMessage = `Hi ${STORE_CONFIG.brandName}! I'm interested in *${saree.name}* (${saree.code}) from the *${collection.name}* priced at *${formatINR(offerPrice)}* ${STORE_CONFIG.shippingNote} (MRP ${formatINR(mrpPrice)}). Is it available?`
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-5">
@@ -110,9 +120,11 @@ export default function LightboxModal({ saree, onClose, onAddToBag, onBuyNow }) 
               <span className="rounded-full bg-espresso px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-ivory-pure">
                 {saree.code}
               </span>
-              <span className="zari-shimmer rounded-full px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-espresso-deep">
-                Save ₹550
-              </span>
+              {savings > 0 && (
+                <span className="zari-shimmer rounded-full px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-espresso-deep">
+                  Save {formatINR(savings)}
+                </span>
+              )}
               <span className="price-num rounded-full border border-espresso/12 bg-ivory-pure px-2.5 py-0.5 text-[11px] font-bold text-emerald-silk">
                 {(saree.stock ?? 0) === 0 ? 'Out of Stock' : `${saree.stock} in stock`}
               </span>
@@ -122,7 +134,7 @@ export default function LightboxModal({ saree, onClose, onAddToBag, onBuyNow }) 
               {saree.name}
             </h3>
             <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-zari-deep">
-              {STORE_CONFIG.collectionName}
+              {collection.name}
             </p>
 
             <div className="mt-4 flex items-center gap-3 rounded-2xl border border-espresso/10 bg-ivory-pure p-2.5">
@@ -144,28 +156,22 @@ export default function LightboxModal({ saree, onClose, onAddToBag, onBuyNow }) 
             <p className="mt-3 text-sm leading-relaxed text-espresso-muted">{saree.description}</p>
 
             <ul className="mt-4 space-y-1.5 text-xs font-medium text-espresso-soft">
-              <li className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-zari" />
-                Grand zari work putta across the saree
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-zari" />
-                Contrasting rich woven pallu &amp; contrast blouse piece
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-zari" />
-                Ideal for single orders &amp; uniform bulk bookings
-              </li>
+              {collection.highlights.map((item) => (
+                <li key={item} className="flex items-center gap-2">
+                  <span className="h-1.5 w-1.5 rounded-full bg-zari" />
+                  {item}
+                </li>
+              ))}
             </ul>
           </div>
 
           <div className="mt-5 border-t border-espresso/10 pt-4">
             <div className="flex items-baseline gap-2.5">
               <span className="price-num text-3xl font-extrabold text-espresso">
-                {formatINR(STORE_CONFIG.offerPrice)}
+                {formatINR(offerPrice)}
               </span>
               <span className="price-num text-sm font-medium text-espresso-muted/55 line-through">
-                {formatINR(STORE_CONFIG.mrp)}
+                {formatINR(mrpPrice)}
               </span>
               <span className="text-[11px] font-semibold uppercase tracking-wider text-espresso-muted">
                 {STORE_CONFIG.shippingNote}

@@ -1,18 +1,48 @@
 import { useState, useEffect } from 'react'
 import { Plus, Sparkles, Eye, Rotate3d, ShoppingBag } from 'lucide-react'
 import Tilt3DCard from './Tilt3DCard'
-import { SAREE_SHADES, STORE_CONFIG, formatINR } from '../data/sarees'
+import {
+  COLLECTIONS,
+  SAREE_SHADES,
+  STORE_CONFIG,
+  formatINR,
+  getSareePrice,
+  getSareeMrp,
+  getSareeDiscountPercent,
+} from '../data/sarees'
 
-export default function ShadeStudio3D({ selectedSaree, onSelectSaree, onAddToBag, onBuyNow, onInspect }) {
+export default function ShadeStudio3D({
+  sarees = SAREE_SHADES,
+  selectedSaree,
+  onSelectSaree,
+  onAddToBag,
+  onBuyNow,
+  onInspect,
+}) {
   const [activeView, setActiveView] = useState('flat')
+  const [activeCollection, setActiveCollection] = useState(
+    selectedSaree.collectionId || COLLECTIONS[0].id
+  )
   const [isTransitioning, setIsTransitioning] = useState(false)
 
   useEffect(() => {
     setActiveView('flat')
+    if (selectedSaree.collectionId && selectedSaree.collectionId !== activeCollection) {
+      setActiveCollection(selectedSaree.collectionId)
+    }
     setIsTransitioning(true)
     const timer = setTimeout(() => setIsTransitioning(false), 260)
     return () => clearTimeout(timer)
   }, [selectedSaree.id])
+
+  const collectionSarees = sarees.filter(
+    (s) => (s.collectionId || COLLECTIONS[0].id) === activeCollection
+  )
+  const activeOffer = getSareePrice(selectedSaree)
+  const activeMrp = getSareeMrp(selectedSaree)
+  const activeDiscount = getSareeDiscountPercent(selectedSaree)
+  const activeCollectionMeta =
+    COLLECTIONS.find((c) => c.id === activeCollection) || COLLECTIONS[0]
 
   const views = [
     { id: 'flat', label: 'Flat-Lay', src: selectedSaree.image },
@@ -26,7 +56,7 @@ export default function ShadeStudio3D({ selectedSaree, onSelectSaree, onAddToBag
 
   const currentSrc = (views.find((v) => v.id === activeView) || views[0]).src
 
-  const waMessage = `Hi ${STORE_CONFIG.brandName}! I would like to order *${selectedSaree.name}* (${selectedSaree.code}) from *${STORE_CONFIG.collectionName}* at *${formatINR(STORE_CONFIG.offerPrice)}* ${STORE_CONFIG.shippingNote}.`
+  const waMessage = `Hi ${STORE_CONFIG.brandName}! I would like to order *${selectedSaree.name}* (${selectedSaree.code}) from *${activeCollectionMeta.name}* at *${formatINR(activeOffer)}* ${STORE_CONFIG.shippingNote}.`
 
   return (
     <section
@@ -54,8 +84,34 @@ export default function ShadeStudio3D({ selectedSaree, onSelectSaree, onAddToBag
           </h2>
           <p className="mt-4 text-base text-espresso-muted md:text-lg">
             Move your cursor across the silk stage to catch the zari shimmer. Explore all{' '}
-            <strong className="text-espresso">12 Kubera Soft Silk</strong> color combinations.
+            <strong className="text-espresso">{sarees.length} Kubera Silk</strong> shades across
+            both live collections.
           </p>
+
+          <div className="mt-6 inline-flex flex-wrap justify-center gap-1.5 rounded-full border border-espresso/12 bg-ivory-pure p-1.5 shadow-sm">
+            {COLLECTIONS.map((col) => {
+              const count = sarees.filter((s) => s.collectionId === col.id).length
+              const isColActive = activeCollection === col.id
+              return (
+                <button
+                  key={col.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveCollection(col.id)
+                    const firstInCol = sarees.find((s) => s.collectionId === col.id)
+                    if (firstInCol) onSelectSaree(firstInCol)
+                  }}
+                  className={`rounded-full px-4 py-2 text-xs font-bold transition ${
+                    isColActive
+                      ? 'bg-emerald-silk text-ivory-pure shadow'
+                      : 'text-espresso-soft hover:bg-ivory-warm hover:text-espresso'
+                  }`}
+                >
+                  {col.shortName} ({count}) · {formatINR(col.offerPrice)}
+                </button>
+              )
+            })}
+          </div>
         </div>
 
         <div className="mt-14 grid items-center gap-10 lg:grid-cols-[1.08fr_1fr] lg:gap-14">
@@ -79,9 +135,11 @@ export default function ShadeStudio3D({ selectedSaree, onSelectSaree, onAddToBag
                   <span className="rounded-full bg-espresso/90 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-widest text-ivory-pure backdrop-blur-sm">
                     {selectedSaree.code}
                   </span>
-                  <span className="zari-shimmer rounded-full px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-espresso-deep shadow">
-                    37% Off
-                  </span>
+                  {activeDiscount > 0 && (
+                    <span className="zari-shimmer rounded-full px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-espresso-deep shadow">
+                      {activeDiscount}% Off
+                    </span>
+                  )}
                 </div>
 
                 <div className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full border border-zari/40 bg-ivory-pure/92 px-3 py-1.5 text-[11px] font-semibold text-espresso shadow backdrop-blur-sm">
@@ -151,20 +209,20 @@ export default function ShadeStudio3D({ selectedSaree, onSelectSaree, onAddToBag
             <div className="mt-6 flex flex-wrap items-center gap-4 rounded-2xl border border-zari/25 bg-ivory-pure px-5 py-4 shadow-md shadow-espresso/5">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-espresso-muted">
-                  Offer Price
+                  Offer Price · {activeCollectionMeta.shortName}
                 </p>
                 <div className="flex items-baseline gap-2.5">
                   <span className="price-num text-3xl font-extrabold text-espresso md:text-4xl">
-                    {formatINR(STORE_CONFIG.offerPrice)}
+                    {formatINR(activeOffer)}
                   </span>
                   <span className="price-num text-base font-medium text-espresso-muted/55 line-through">
-                    {formatINR(STORE_CONFIG.mrp)}
+                    {formatINR(activeMrp)}
                   </span>
                 </div>
               </div>
               <div className="ml-auto text-right">
                 <span className="zari-shimmer inline-block rounded-full px-3 py-1 text-xs font-bold text-espresso-deep">
-                  SAVE {formatINR(STORE_CONFIG.mrp - STORE_CONFIG.offerPrice)}
+                  SAVE {formatINR(activeMrp - activeOffer)}
                 </span>
                 <p className="mt-1 text-[11px] font-medium text-espresso-muted">
                   {STORE_CONFIG.shippingNote} · All India
@@ -175,7 +233,7 @@ export default function ShadeStudio3D({ selectedSaree, onSelectSaree, onAddToBag
             <div className="mt-7">
               <div className="mb-3 flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-[0.18em] text-espresso-soft">
-                  Select Shade ({SAREE_SHADES.length} Available)
+                  Select Shade ({collectionSarees.length} Available)
                 </span>
                 <span className="text-xs font-medium text-espresso-muted">
                   Body + Contrast Border
@@ -183,7 +241,7 @@ export default function ShadeStudio3D({ selectedSaree, onSelectSaree, onAddToBag
               </div>
 
               <div className="grid grid-cols-6 gap-1.5 sm:gap-2.5">
-                {SAREE_SHADES.map((saree) => {
+                {collectionSarees.map((saree) => {
                   const isActive = saree.id === selectedSaree.id
                   return (
                     <button
@@ -207,7 +265,7 @@ export default function ShadeStudio3D({ selectedSaree, onSelectSaree, onAddToBag
                           isActive ? 'text-emerald-silk' : 'text-espresso-soft'
                         }`}
                       >
-                        {saree.code.replace('KBR-', '#')}
+                        {saree.code.replace(/^KBR-|^KBF-/, '#')}
                       </span>
                     </button>
                   )

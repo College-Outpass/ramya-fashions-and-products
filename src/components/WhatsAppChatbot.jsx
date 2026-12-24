@@ -7,7 +7,7 @@ const QUICK_REPLIES = [
     id: 'price',
     label: '💰 Price & Shipping',
     reply:
-      'Our Kubera Soft Silk Sarees are ₹950 each (MRP ₹1,500 — direct manufacturer price!). Shipping is flat ₹100 for 1–2 sarees and ₹150 for 3+ sarees across India.',
+      'Kubera Soft Silk Sarees are ₹950 (MRP ₹1,500) and Kubera Silk Fancy Sarees are ₹1,050 (MRP ₹2,500) — direct manufacturer price! Shipping is flat ₹100 for 1–2 sarees and ₹150 for 3+ sarees across India.',
   },
   {
     id: 'delivery',
@@ -30,7 +30,7 @@ const QUICK_REPLIES = [
     id: 'bulk',
     label: '👗 Bulk / Wedding Orders',
     reply:
-      'Yes! We welcome wedding, temple & group bulk orders across all 12 shades. Tap below to chat with our team on WhatsApp for bulk pricing.',
+      'Yes! We welcome wedding, temple & group bulk orders across all 26 shades (Soft Silk & Fancy Silk). Tap below to chat with our team on WhatsApp for bulk pricing.',
   },
 ]
 

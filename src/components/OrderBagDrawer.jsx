@@ -1,5 +1,11 @@
 import { X, Plus, Minus, Trash2, MessageCircle, ShoppingBag } from 'lucide-react'
-import { STORE_CONFIG, formatINR, calculateShipping, buildWhatsAppUrl } from '../data/sarees'
+import {
+  STORE_CONFIG,
+  formatINR,
+  calculateShipping,
+  getSareePrice,
+  getSareeMrp,
+} from '../data/sarees'
 
 export default function OrderBagDrawer({
   isOpen,
@@ -13,8 +19,8 @@ export default function OrderBagDrawer({
   if (!isOpen) return null
 
   const totalQty = items.reduce((sum, item) => sum + item.qty, 0)
-  const totalOffer = totalQty * STORE_CONFIG.offerPrice
-  const totalMrp = totalQty * STORE_CONFIG.mrp
+  const totalOffer = items.reduce((sum, item) => sum + item.qty * getSareePrice(item.saree), 0)
+  const totalMrp = items.reduce((sum, item) => sum + item.qty * getSareeMrp(item.saree), 0)
   const totalSavings = totalMrp - totalOffer
   const shipping = calculateShipping(totalQty)
 
@@ -24,7 +30,7 @@ export default function OrderBagDrawer({
       '',
       ...items.map(
         (item, idx) =>
-          `${idx + 1}. *${item.saree.name}* (${item.saree.code}) — Qty: ${item.qty} × ${formatINR(STORE_CONFIG.offerPrice)} = ${formatINR(item.qty * STORE_CONFIG.offerPrice)}`
+          `${idx + 1}. *${item.saree.name}* (${item.saree.code}) — Qty: ${item.qty} × ${formatINR(getSareePrice(item.saree))} = ${formatINR(item.qty * getSareePrice(item.saree))}`
       ),
       '',
       `Total Sarees: ${totalQty}`,
@@ -124,10 +130,10 @@ export default function OrderBagDrawer({
                       </div>
                       <div className="text-right">
                         <p className="price-num text-sm font-bold text-espresso">
-                          {formatINR(qty * STORE_CONFIG.offerPrice)}
+                          {formatINR(qty * getSareePrice(saree))}
                         </p>
                         <p className="price-num text-[11px] text-espresso-muted/60 line-through">
-                          {formatINR(qty * STORE_CONFIG.mrp)}
+                          {formatINR(qty * getSareeMrp(saree))}
                         </p>
                       </div>
                     </div>

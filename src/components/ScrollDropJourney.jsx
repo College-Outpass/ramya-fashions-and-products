@@ -169,19 +169,19 @@ export default function ScrollDropJourney() {
             <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[2rem] border-2 border-zari/55 bg-ivory-pure p-2 shadow-[0_36px_80px_-18px_rgba(34,23,19,0.38)]">
               <div className="relative h-full w-full overflow-hidden rounded-[1.5rem]">
                 <img
-                  src="/sarees/1.jpeg"
+                  src="/sarees/Kubera Silk Soft Sarees/1.jpeg"
                   alt="Kubera Soft Silk Flat-Lay"
                   style={{ opacity: Math.min(flatOpacity, 1) }}
                   className="absolute inset-0 h-full w-full object-cover"
                 />
                 <img
-                  src="/sarees/8.jpeg"
+                  src="/sarees/Kubera Silk Soft Sarees/8.jpeg"
                   alt="Kubera Soft Silk Draped Look"
                   style={{ opacity: drapedOpacity }}
                   className="absolute inset-0 h-full w-full object-cover object-left"
                 />
                 <img
-                  src="/sarees/2.jpeg"
+                  src="/sarees/Kubera Silk Soft Sarees/2.jpeg"
                   alt="Kubera Soft Silk Open Pallu"
                   style={{ opacity: palluOpacity }}
                   className="absolute inset-0 h-full w-full object-cover"

@@ -5,7 +5,7 @@ import { CATEGORIES } from '../data/sarees'
  * Horizontal swipeable Categories / New Collections slider strip
  * positioned right under the Hero — Myntra / Fabindia style, ready for future collections.
  */
-export default function CategorySlider({ onComingSoon }) {
+export default function CategorySlider({ onComingSoon, onSelectCategory }) {
   return (
     <section
       aria-label="Shop by category"
@@ -65,7 +65,12 @@ export default function CategorySlider({ onComingSoon }) {
             )
 
             return isLive ? (
-              <a key={cat.id} href={cat.target} className="shrink-0">
+              <a
+                key={cat.id}
+                href={cat.target}
+                onClick={() => onSelectCategory?.(cat.collectionId || 'all')}
+                className="shrink-0"
+              >
                 {inner}
               </a>
             ) : (

@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import {
+  ArrowLeft,
   ArrowRight,
   Sparkles,
   MessageCircle,
@@ -34,14 +35,20 @@ import { trackEvent } from './utils/analytics'
 import { supabase } from './utils/supabaseClient'
 import {
   STORE_CONFIG,
+  COLLECTIONS,
+  CATEGORIES,
   SAREE_SHADES,
   BORDER_FILTERS,
   formatINR,
   buildWhatsAppUrl,
+  getSareePrice,
+  getSareeMrp,
+  getSareeDiscountPercent,
 } from './data/sarees'
 
 export default function App() {
   const [selectedSaree, setSelectedSaree] = useState(SAREE_SHADES[0])
+  const [activeCollection, setActiveCollection] = useState(null) // null = Categories grid first
   const [activeFilter, setActiveFilter] = useState('All')
   const [bagItems, setBagItems] = useState([])
   const [bagOpen, setBagOpen] = useState(false)
@@ -227,28 +234,60 @@ export default function App() {
 
   const bagCount = bagItems.reduce((sum, item) => sum + item.qty, 0)
 
-  // Top 5 most striking colors for the hero auto-sliding spotlight deck
+  // Top 5 striking colors across both collections for the hero spotlight deck
   const spotlightSarees = useMemo(
     () =>
-      ['KBR-01', 'KBR-03', 'KBR-02', 'KBR-04', 'KBR-06']
+      ['KBR-01', 'KBF-01', 'KBR-03', 'KBF-13', 'KBF-04']
         .map((code) => liveSarees.find((s) => s.code === code))
         .filter(Boolean),
     [liveSarees]
   )
 
-  const filteredSarees = useMemo(() => {
-    if (activeFilter === 'All') return liveSarees
-    return liveSarees.filter((s) => s.borderFamily === activeFilter)
-  }, [activeFilter, liveSarees])
+  const activeCollectionMeta = useMemo(
+    () => (activeCollection ? COLLECTIONS.find((c) => c.id === activeCollection) || null : null),
+    [activeCollection]
+  )
+
+  const collectionSareesPool = useMemo(() => {
+    if (!activeCollection) return []
+    return liveSarees.filter((s) => s.collectionId === activeCollection)
+  }, [activeCollection, liveSarees])
+
+  const comingSoonCategories = useMemo(
+    () => CATEGORIES.filter((c) => c.status !== 'live'),
+    []
+  )
+
+  const openCollection = (collectionId) => {
+    setActiveCollection(collectionId)
+    setActiveFilter('All')
+    const el = document.getElementById('collection')
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  const openCategoriesView = () => {
+    setActiveCollection(null)
+    setActiveFilter('All')
+    const el = document.getElementById('collection')
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  const availableBorderFilters = useMemo(
+    () =>
+      BORDER_FILTERS.filter(
+        (f) => f === 'All' || collectionSareesPool.some((s) => s.borderFamily === f)
+      ),
+    [collectionSareesPool]
+  )
 
   const marqueeItems = [
-    'SOFT SILK SAREES',
-    'KUBERA SILK COLLECTION',
+    'KUBERA SOFT SILK · ₹950',
+    'KUBERA SILK FANCY · ₹1,050',
     'GRAND ZARI PUTTA',
+    'GOLD ZARI 110 CHARISMA',
     'RICH CONTRAST PALLU',
     'CONTRAST BLOUSE',
     'DIRECT MANUFACTURER PRICE',
-    'OFFER ₹950 ONLY',
   ]
 
   const craftFeatures = [
@@ -265,12 +304,12 @@ export default function App() {
     {
       icon: Award,
       title: 'Direct Manufacturer Price',
-      desc: 'Skip retail markups — get MRP ₹1,500 party-wear soft silk sarees directly at ₹950 + shipping.',
+      desc: 'Skip retail markups — Kubera Soft Silk at ₹950 (MRP ₹1,500) and Kubera Silk Fancy at ₹1,050 (MRP ₹2,500).',
     },
     {
       icon: Users,
       title: 'Uniform & Group Ready',
-      desc: 'Curated in 12 harmonious shades — ideal for weddings, festivals, temple functions, and matching group events.',
+      desc: `Curated in ${SAREE_SHADES.length} shades across 2 live collections — ideal for weddings, festivals, and matching group events.`,
     },
   ]
 
@@ -330,13 +369,14 @@ export default function App() {
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
-              <a
-                href="#collection"
+              <button
+                type="button"
+                onClick={openCategoriesView}
                 className="inline-flex items-center gap-2 rounded-full bg-emerald-silk px-7 py-4 text-xs font-bold uppercase tracking-[0.18em] text-ivory-pure shadow-xl shadow-emerald-silk/25 transition hover:scale-[1.03] hover:bg-emerald-deep"
               >
                 Explore Sarees
                 <ArrowRight className="h-4 w-4 text-zari-bright" />
-              </a>
+              </button>
               <a
                 href="#shade-studio"
                 className="inline-flex items-center gap-2 rounded-full border-2 border-espresso/80 bg-ivory-pure/70 px-7 py-4 text-xs font-bold uppercase tracking-[0.18em] text-espresso backdrop-blur-sm transition hover:bg-espresso hover:text-ivory-pure"
@@ -369,6 +409,7 @@ export default function App() {
       ============================================= */}
       <CategorySlider
         onComingSoon={(name) => showToast(`${name} — coming soon! Follow us on Instagram.`)}
+        onSelectCategory={(collectionId) => openCollection(collectionId)}
       />
 
       {/* ============================================
@@ -446,7 +487,7 @@ export default function App() {
             >
               <div className="relative overflow-hidden rounded-[1.5rem]">
                 <img
-                  src="/sarees/8.jpeg"
+                  src="/sarees/Kubera Silk Soft Sarees/8.jpeg"
                   alt="Draped editorial look"
                   className="aspect-[4/5] w-full object-cover object-left"
                 />
@@ -476,7 +517,11 @@ export default function App() {
             >
               <div className="relative overflow-hidden rounded-[1.5rem]">
                 <img
-                  src={compareSide === 'pallu' ? '/sarees/7.jpeg' : '/sarees/2.jpeg'}
+                  src={
+                    compareSide === 'pallu'
+                      ? '/sarees/Kubera Silk Soft Sarees/7.jpeg'
+                      : '/sarees/Kubera Silk Soft Sarees/2.jpeg'
+                  }
                   alt="Open zari pallu detail"
                   className="aspect-[4/5] w-full object-cover transition-all duration-500"
                 />
@@ -502,6 +547,7 @@ export default function App() {
           SECTION 3: INTERACTIVE 3D SHADE STUDIO
       ============================================= */}
       <ShadeStudio3D
+        sarees={liveSarees}
         selectedSaree={liveSelectedSaree}
         onSelectSaree={setSelectedSaree}
         onAddToBag={handleAddToBag}
@@ -514,137 +560,347 @@ export default function App() {
       />
 
       {/* ============================================
-          SECTION 4: FULL 12-SHADE UNIFORM GALLERY
+          SECTION 4: CATEGORIES FIRST -> SAREE GALLERY
       ============================================= */}
-      <section id="collection" className="reveal-section bg-ivory py-24 md:py-32">
+      <section id="collection" className="reveal-section scroll-mt-24 bg-ivory py-24 md:py-32">
         <div className="mx-auto max-w-6xl px-5 md:px-8">
-          <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-[0.24em] text-zari-deep">
-                Soft Silk · Kubera Collection · {SAREE_SHADES.length} Shades
-              </span>
-              <h2 className="mt-2 font-display text-5xl font-bold leading-[0.95] text-espresso md:text-6xl">
-                Every shade, <span className="zari-text italic">direct price.</span>
-              </h2>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {BORDER_FILTERS.map((filter) => (
-                <button
-                  key={filter}
-                  onClick={() => setActiveFilter(filter)}
-                  className={`rounded-full px-4 py-2 text-xs font-bold transition ${
-                    activeFilter === filter
-                      ? 'bg-emerald-silk text-ivory-pure shadow-md'
-                      : 'border border-espresso/12 bg-ivory-pure text-espresso-soft hover:border-zari hover:text-espresso'
-                  }`}
-                >
-                  {filter}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-12 sm:gap-6 lg:grid-cols-3">
-            {filteredSarees.map((saree) => (
-              <div
-                key={saree.id}
-                className="group flex flex-col overflow-hidden rounded-[1.25rem] border border-espresso/10 bg-ivory-pure p-1.5 shadow-md shadow-espresso/6 transition-all duration-300 hover:-translate-y-1.5 hover:border-zari/55 hover:shadow-2xl hover:shadow-espresso/15 sm:rounded-[1.8rem] sm:p-3 sm:shadow-lg"
-              >
-                <div
-                  onClick={() => setLightboxSaree(saree)}
-                  className="relative cursor-pointer overflow-hidden rounded-[1rem] bg-ivory-warm sm:rounded-[1.35rem]"
-                >
-                  <img
-                    src={saree.image}
-                    alt={saree.name}
-                    loading="lazy"
-                    className="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-x-2 top-2 flex items-center justify-between gap-1 sm:inset-x-3 sm:top-3">
-                    <span className="rounded-full bg-espresso/88 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-ivory-pure backdrop-blur-sm sm:px-2.5 sm:text-[10px]">
-                      {saree.code}
-                    </span>
-                    {saree.badge && (
-                      <span className="zari-shimmer hidden rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-espresso-deep shadow sm:inline-block">
-                        {saree.badge}
-                      </span>
-                    )}
-                  </div>
-                  <div className="absolute bottom-3 right-3 hidden h-9 w-9 items-center justify-center rounded-full bg-ivory-pure/95 text-espresso opacity-0 shadow-md transition group-hover:opacity-100 sm:flex">
-                    <Eye className="h-4 w-4" />
-                  </div>
-                </div>
-
-                <div className="flex flex-1 flex-col justify-between px-1 pb-1 pt-2.5 sm:px-2 sm:pb-2 sm:pt-4">
-                  <div>
-                    <div className="flex items-center justify-between gap-1">
-                      <div className="flex -space-x-1.5">
-                        <span
-                          className="h-4 w-4 rounded-full border-2 border-ivory-pure shadow-sm sm:h-5 sm:w-5"
-                          style={{ backgroundColor: saree.bodyColor }}
-                        />
-                        <span
-                          className="h-4 w-4 rounded-full border-2 border-ivory-pure shadow-sm sm:h-5 sm:w-5"
-                          style={{ backgroundColor: saree.borderColor }}
-                        />
-                      </div>
-                      <span className="hidden text-[11px] font-semibold uppercase tracking-wider text-espresso-muted/75 sm:inline">
-                        {saree.borderFamily}
-                      </span>
-                    </div>
-
-                    <h3
-                      onClick={() => setLightboxSaree(saree)}
-                      className="mt-1.5 line-clamp-2 cursor-pointer font-display text-[15px] font-bold leading-snug text-espresso transition hover:text-emerald-silk sm:mt-2.5 sm:text-2xl"
-                    >
-                      {saree.name}
-                    </h3>
-                    <p className="price-num mt-1 text-[10px] font-semibold text-emerald-silk sm:text-xs">
-                      {(saree.stock ?? 0) === 0 ? (
-                        <span className="text-red-600">Out of stock</span>
-                      ) : (
-                        `${saree.stock} in stock`
-                      )}
-                    </p>
-                  </div>
-
-                  <div className="mt-2.5 flex items-center justify-between border-t border-espresso/10 pt-2.5 sm:mt-4 sm:pt-3.5">
-                    <div className="flex flex-col leading-tight sm:flex-row sm:items-baseline sm:gap-1.5">
-                      <span className="price-num text-base font-extrabold text-espresso sm:text-xl">
-                        {formatINR(STORE_CONFIG.offerPrice)}
-                      </span>
-                      <span className="price-num text-[10px] font-medium text-espresso-muted/55 line-through sm:text-xs">
-                        {formatINR(STORE_CONFIG.mrp)}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1 sm:gap-1.5">
-                      <button
-                        onClick={() => handleAddToBag(saree)}
-                        className="flex h-8 w-8 items-center justify-center rounded-full border border-espresso/20 bg-ivory text-espresso transition hover:bg-espresso hover:text-ivory-pure sm:h-9 sm:w-9"
-                        title="Add to Order Bag"
-                        aria-label={`Add ${saree.name} to bag`}
-                      >
-                        <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          handleAddToBag(saree)
-                          trackEvent('checkout_start')
-                          setCheckoutOpen(true)
-                        }}
-                        className="inline-flex h-8 items-center gap-1 rounded-full bg-emerald-silk px-3 text-[11px] font-bold text-ivory-pure transition hover:bg-emerald-deep sm:h-auto sm:px-3.5 sm:py-2 sm:text-xs"
-                      >
-                        Buy
-                      </button>
-                    </div>
-                  </div>
-                </div>
+          {!activeCollectionMeta ? (
+            <>
+              <div className="mx-auto max-w-2xl text-center">
+                <span className="text-xs font-bold uppercase tracking-[0.24em] text-zari-deep">
+                  {COLLECTIONS.length} Live Collections · {liveSarees.length} Sarees
+                </span>
+                <h2 className="mt-2 font-display text-5xl font-bold leading-[0.95] text-espresso md:text-6xl">
+                  Choose your <span className="zari-text italic">category.</span>
+                </h2>
+                <p className="mt-3 text-sm text-espresso-muted md:text-base">
+                  Tap any saree category below to view all available shades, descriptions, and
+                  direct manufacturer prices.
+                </p>
               </div>
-            ))}
-          </div>
+
+              <div className="mt-12 grid gap-6 md:grid-cols-2 md:gap-8">
+                {COLLECTIONS.map((col, idx) => {
+                  const colItems = liveSarees.filter((s) => s.collectionId === col.id)
+                  const coverImage = colItems[0]?.image
+                  const colDiscount = Math.round(((col.mrp - col.offerPrice) / col.mrp) * 100)
+                  const previewSwatches = colItems.slice(0, 6)
+
+                  return (
+                    <button
+                      key={col.id}
+                      type="button"
+                      onClick={() => openCollection(col.id)}
+                      className="group flex h-full flex-col overflow-hidden rounded-[2rem] border border-zari/30 bg-ivory-pure p-3 text-left shadow-xl shadow-espresso/8 transition-all duration-300 hover:-translate-y-1.5 hover:border-emerald-silk/60 hover:shadow-2xl hover:shadow-espresso/15 sm:p-4"
+                    >
+                      <div className="relative overflow-hidden rounded-[1.5rem] bg-ivory-warm">
+                        <img
+                          src={coverImage}
+                          alt={col.name}
+                          className="aspect-[4/3] w-full object-cover transition duration-700 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+                          <span className="rounded-full bg-emerald-silk px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-ivory-pure shadow">
+                            {idx === 1 ? 'New · Live Now' : 'Live Now'}
+                          </span>
+                          <span className="zari-shimmer rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-espresso-deep shadow">
+                            {colDiscount}% Off
+                          </span>
+                        </div>
+                        <div className="absolute bottom-3 left-3 rounded-full bg-espresso/90 px-3.5 py-1 text-[11px] font-bold text-ivory-pure backdrop-blur-sm">
+                          {colItems.length} Shades Available
+                        </div>
+                      </div>
+
+                      <div className="flex flex-1 flex-col justify-between px-2 pb-2 pt-5">
+                        <div>
+                          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-zari-deep">
+                            {col.tag}
+                          </span>
+                          <h3 className="mt-1.5 font-display text-3xl font-bold leading-tight text-espresso transition group-hover:text-emerald-silk sm:text-4xl">
+                            {col.name}
+                          </h3>
+                          <p className="mt-2 text-sm leading-relaxed text-espresso-muted">
+                            {col.description}
+                          </p>
+
+                          <div className="mt-4 flex items-center gap-2">
+                            <div className="flex -space-x-1.5">
+                              {previewSwatches.map((s) => (
+                                <span
+                                  key={s.id}
+                                  className="h-5 w-5 rounded-full border-2 border-ivory-pure shadow-sm"
+                                  style={{
+                                    background: `linear-gradient(135deg, ${s.bodyColor} 55%, ${s.borderColor} 55%)`,
+                                  }}
+                                />
+                              ))}
+                            </div>
+                            <span className="text-xs font-semibold text-espresso-muted">
+                              +{Math.max(0, colItems.length - previewSwatches.length)} more shades
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-espresso/10 pt-4">
+                          <div className="flex items-baseline gap-2">
+                            <span className="price-num text-3xl font-extrabold text-espresso">
+                              {formatINR(col.offerPrice)}
+                            </span>
+                            <span className="price-num text-sm font-medium text-espresso-muted/55 line-through">
+                              {formatINR(col.mrp)}
+                            </span>
+                            <span className="text-[11px] font-semibold text-espresso-muted">
+                              {STORE_CONFIG.shippingNote}
+                            </span>
+                          </div>
+
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-silk px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-ivory-pure shadow-md transition group-hover:bg-emerald-deep">
+                            View Sarees
+                            <ArrowRight className="h-3.5 w-3.5 text-zari-bright transition-transform group-hover:translate-x-0.5" />
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {comingSoonCategories.length > 0 && (
+                <div className="mt-12">
+                  <p className="mb-4 text-center text-[11px] font-bold uppercase tracking-[0.22em] text-espresso-muted">
+                    Coming Soon Collections
+                  </p>
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    {comingSoonCategories.map((cat) => (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => showToast(`${cat.name} — coming soon! Follow us on Instagram.`)}
+                        className="group flex items-center gap-3.5 rounded-2xl border border-espresso/10 bg-ivory-pure p-3 text-left opacity-85 transition hover:border-zari/50 hover:opacity-100"
+                      >
+                        <img
+                          src={cat.image}
+                          alt={cat.name}
+                          className="h-14 w-14 shrink-0 rounded-xl object-cover grayscale-[25%] transition group-hover:grayscale-0"
+                        />
+                        <div className="min-w-0">
+                          <span className="inline-block rounded-full bg-zari-soft px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-espresso-soft">
+                            {cat.badge}
+                          </span>
+                          <p className="mt-1 truncate font-display text-lg font-bold text-espresso">
+                            {cat.name}
+                          </p>
+                          <p className="truncate text-xs text-espresso-muted">{cat.subtitle}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            (() => {
+              const col = activeCollectionMeta
+              const filteredItems = collectionSareesPool.filter(
+                (s) => activeFilter === 'All' || s.borderFamily === activeFilter
+              )
+              const colDiscount = Math.round(((col.mrp - col.offerPrice) / col.mrp) * 100)
+
+              return (
+                <>
+                  {/* Top navigation back to categories + quick category switcher */}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={openCategoriesView}
+                      className="inline-flex items-center gap-2 rounded-full border border-espresso/15 bg-ivory-pure px-4 py-2 text-xs font-bold uppercase tracking-wider text-espresso shadow-sm transition hover:border-emerald-silk hover:bg-emerald-silk hover:text-ivory-pure"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      Back to Categories
+                    </button>
+
+                    <div className="flex flex-wrap gap-2">
+                      {COLLECTIONS.map((c) => {
+                        const count = liveSarees.filter((s) => s.collectionId === c.id).length
+                        const isSelected = c.id === col.id
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => openCollection(c.id)}
+                            className={`rounded-full px-4 py-2 text-xs font-bold transition ${
+                              isSelected
+                                ? 'bg-emerald-silk text-ivory-pure shadow-md'
+                                : 'border border-espresso/15 bg-ivory-pure text-espresso-soft hover:border-zari hover:text-espresso'
+                            }`}
+                          >
+                            {c.shortName} ({count}) · {formatINR(c.offerPrice)}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Active category header banner with full description & price */}
+                  <div className="mt-6 flex flex-col justify-between gap-5 rounded-[2rem] border border-zari/35 bg-ivory-warm p-6 shadow-md shadow-espresso/5 sm:flex-row sm:items-center sm:p-8">
+                    <div className="max-w-2xl">
+                      <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-zari-deep">
+                        {col.tag} · {collectionSareesPool.length} Shades
+                      </span>
+                      <h2 className="mt-1.5 font-display text-4xl font-bold leading-tight text-espresso md:text-5xl">
+                        {col.name}
+                      </h2>
+                      <p className="mt-2 text-sm leading-relaxed text-espresso-muted md:text-base">
+                        {col.description}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center gap-3 sm:flex-col sm:items-end">
+                      <div className="flex items-baseline gap-2">
+                        <span className="price-num text-3xl font-extrabold text-espresso md:text-4xl">
+                          {formatINR(col.offerPrice)}
+                        </span>
+                        <span className="price-num text-sm font-medium text-espresso-muted/55 line-through">
+                          {formatINR(col.mrp)}
+                        </span>
+                      </div>
+                      <span className="zari-shimmer rounded-full px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-espresso-deep">
+                        {colDiscount}% Off · Save {formatINR(col.mrp - col.offerPrice)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Border filter chips for this category */}
+                  <div className="mt-7 flex flex-wrap gap-2">
+                    {availableBorderFilters.map((filter) => (
+                      <button
+                        key={filter}
+                        onClick={() => setActiveFilter(filter)}
+                        className={`rounded-full px-4 py-2 text-xs font-bold transition ${
+                          activeFilter === filter
+                            ? 'bg-espresso text-ivory-pure shadow-md'
+                            : 'border border-espresso/12 bg-ivory-pure text-espresso-soft hover:border-zari hover:text-espresso'
+                        }`}
+                      >
+                        {filter}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Sarees grid inside selected category */}
+                  <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
+                    {filteredItems.map((saree) => {
+                      const offer = getSareePrice(saree)
+                      const mrp = getSareeMrp(saree)
+                      const discountPct = getSareeDiscountPercent(saree)
+                      return (
+                        <div
+                          key={saree.id}
+                          className="group flex flex-col overflow-hidden rounded-[1.25rem] border border-espresso/10 bg-ivory-pure p-1.5 shadow-md shadow-espresso/6 transition-all duration-300 hover:-translate-y-1.5 hover:border-zari/55 hover:shadow-2xl hover:shadow-espresso/15 sm:rounded-[1.8rem] sm:p-3 sm:shadow-lg"
+                        >
+                          <div
+                            onClick={() => setLightboxSaree(saree)}
+                            className="relative cursor-pointer overflow-hidden rounded-[1rem] bg-ivory-warm sm:rounded-[1.35rem]"
+                          >
+                            <img
+                              src={saree.image}
+                              alt={saree.name}
+                              loading="lazy"
+                              className="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-105"
+                            />
+                            <div className="absolute inset-x-2 top-2 flex items-center justify-between gap-1 sm:inset-x-3 sm:top-3">
+                              <span className="rounded-full bg-espresso/88 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-ivory-pure backdrop-blur-sm sm:px-2.5 sm:text-[10px]">
+                                {saree.code}
+                              </span>
+                              {saree.badge ? (
+                                <span className="zari-shimmer hidden rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-espresso-deep shadow sm:inline-block">
+                                  {saree.badge}
+                                </span>
+                              ) : discountPct > 0 ? (
+                                <span className="zari-shimmer hidden rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-espresso-deep shadow sm:inline-block">
+                                  {discountPct}% Off
+                                </span>
+                              ) : null}
+                            </div>
+                            <div className="absolute bottom-3 right-3 hidden h-9 w-9 items-center justify-center rounded-full bg-ivory-pure/95 text-espresso opacity-0 shadow-md transition group-hover:opacity-100 sm:flex">
+                              <Eye className="h-4 w-4" />
+                            </div>
+                          </div>
+
+                          <div className="flex flex-1 flex-col justify-between px-1 pb-1 pt-2.5 sm:px-2 sm:pb-2 sm:pt-4">
+                            <div>
+                              <div className="flex items-center justify-between gap-1">
+                                <div className="flex -space-x-1.5">
+                                  <span
+                                    className="h-4 w-4 rounded-full border-2 border-ivory-pure shadow-sm sm:h-5 sm:w-5"
+                                    style={{ backgroundColor: saree.bodyColor }}
+                                  />
+                                  <span
+                                    className="h-4 w-4 rounded-full border-2 border-ivory-pure shadow-sm sm:h-5 sm:w-5"
+                                    style={{ backgroundColor: saree.borderColor }}
+                                  />
+                                </div>
+                                <span className="hidden text-[11px] font-semibold uppercase tracking-wider text-espresso-muted/75 sm:inline">
+                                  {saree.borderFamily}
+                                </span>
+                              </div>
+
+                              <h3
+                                onClick={() => setLightboxSaree(saree)}
+                                className="mt-1.5 line-clamp-2 cursor-pointer font-display text-[15px] font-bold leading-snug text-espresso transition hover:text-emerald-silk sm:mt-2.5 sm:text-2xl"
+                              >
+                                {saree.name}
+                              </h3>
+                              <p className="price-num mt-1 text-[10px] font-semibold text-emerald-silk sm:text-xs">
+                                {(saree.stock ?? 0) === 0 ? (
+                                  <span className="text-red-600">Out of stock</span>
+                                ) : (
+                                  `${saree.stock} in stock`
+                                )}
+                              </p>
+                            </div>
+
+                            <div className="mt-2.5 flex items-center justify-between border-t border-espresso/10 pt-2.5 sm:mt-4 sm:pt-3.5">
+                              <div className="flex flex-col leading-tight sm:flex-row sm:items-baseline sm:gap-1.5">
+                                <span className="price-num text-base font-extrabold text-espresso sm:text-xl">
+                                  {formatINR(offer)}
+                                </span>
+                                <span className="price-num text-[10px] font-medium text-espresso-muted/55 line-through sm:text-xs">
+                                  {formatINR(mrp)}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-1 sm:gap-1.5">
+                                <button
+                                  onClick={() => handleAddToBag(saree)}
+                                  className="flex h-8 w-8 items-center justify-center rounded-full border border-espresso/20 bg-ivory text-espresso transition hover:bg-espresso hover:text-ivory-pure sm:h-9 sm:w-9"
+                                  title="Add to Order Bag"
+                                  aria-label={`Add ${saree.name} to bag`}
+                                >
+                                  <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    handleAddToBag(saree)
+                                    trackEvent('checkout_start')
+                                    setCheckoutOpen(true)
+                                  }}
+                                  className="inline-flex h-8 items-center gap-1 rounded-full bg-emerald-silk px-3 text-[11px] font-bold text-ivory-pure transition hover:bg-emerald-deep sm:h-auto sm:px-3.5 sm:py-2 sm:text-xs"
+                                >
+                                  Buy
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </>
+              )
+            })()
+          )}
         </div>
       </section>
 
@@ -826,7 +1082,7 @@ export default function App() {
               </li>
               <li>
                 <a href="#collection" className="transition hover:text-zari-bright">
-                  All 12 Kubera Shades
+                  All {SAREE_SHADES.length} Kubera Shades
                 </a>
               </li>
               <li>

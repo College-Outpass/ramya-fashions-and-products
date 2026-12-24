@@ -23,7 +23,7 @@ import {
   Users,
   Trash2,
 } from 'lucide-react'
-import { SAREE_SHADES, formatINR } from '../data/sarees'
+import { SAREE_SHADES, formatINR, getSareePrice } from '../data/sarees'
 import { COURIERS, ORDER_STATUSES, buildCustomerTrackingWhatsApp } from '../data/couriers'
 import {
   readLocalAnalytics,
@@ -196,9 +196,9 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
     const rows = SAREE_SHADES.map((s) => ({
       code: s.code,
       name: s.name,
-      category: 'Soft Silk - Kubera',
+      category: s.category || 'Soft Silk - Kubera',
       stock: Number.isFinite(draftStock[s.code]) ? draftStock[s.code] : s.stock,
-      offer_price: 950,
+      offer_price: getSareePrice(s),
     }))
     const ws = XLSX.utils.json_to_sheet(rows)
     ws['!cols'] = [{ wch: 10 }, { wch: 32 }, { wch: 22 }, { wch: 10 }, { wch: 12 }]
@@ -830,10 +830,13 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
                             />
                             <div className="min-w-0">
                               <p className="text-[10px] font-bold uppercase text-zari-deep">
-                                {s.code}
+                                {s.code} · {formatINR(getSareePrice(s))}
                               </p>
                               <p className="truncate font-display text-sm font-bold text-espresso">
                                 {s.name}
+                              </p>
+                              <p className="truncate text-[10px] text-espresso-muted">
+                                {s.category}
                               </p>
                             </div>
                           </div>

@@ -9,7 +9,13 @@ import {
   Loader2,
   Lock,
 } from 'lucide-react'
-import { STORE_CONFIG, formatINR, calculateShipping, buildWhatsAppUrl } from '../data/sarees'
+import {
+  STORE_CONFIG,
+  formatINR,
+  calculateShipping,
+  buildWhatsAppUrl,
+  getSareePrice,
+} from '../data/sarees'
 import { saveLocalOrder, trackEvent } from '../utils/analytics'
 import { getActiveCustomer } from './CustomerAccountModal'
 
@@ -70,7 +76,7 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
   if (!isOpen) return null
 
   const totalQty = items.reduce((sum, item) => sum + item.qty, 0)
-  const subtotal = totalQty * STORE_CONFIG.offerPrice
+  const subtotal = items.reduce((sum, item) => sum + item.qty * getSareePrice(item.saree), 0)
   const shipping = calculateShipping(totalQty)
   const grandTotal = subtotal + shipping
 
@@ -92,7 +98,7 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
       '*Items:*',
       ...items.map(
         (item, idx) =>
-          `${idx + 1}. ${item.saree.name} (${item.saree.code}) × ${item.qty} = ${formatINR(item.qty * STORE_CONFIG.offerPrice)}`
+          `${idx + 1}. ${item.saree.name} (${item.saree.code}) × ${item.qty} = ${formatINR(item.qty * getSareePrice(item.saree))}`
       ),
       '',
       `Subtotal: ${formatINR(subtotal)}`,
@@ -166,7 +172,7 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
         amount: orderData.amount,
         currency: orderData.currency,
         name: STORE_CONFIG.brandName,
-        description: `${totalQty} × ${STORE_CONFIG.collectionName}`,
+        description: `${totalQty} × Ramya Fashions Sarees`,
         image: `${window.location.origin}/brand-logo.jpg`,
         order_id: orderData.orderId,
         prefill: {
@@ -201,7 +207,7 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
                   code: i.saree.code,
                   name: i.saree.name,
                   qty: i.qty,
-                  price: STORE_CONFIG.offerPrice,
+                  price: getSareePrice(i.saree),
                 })),
                 subtotal,
                 shipping,

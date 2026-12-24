@@ -44,6 +44,12 @@ echo.
 echo [2/3] Committing changes...
 git add .
 git commit -m "%MSG%"
+if errorlevel 1 (
+    echo.
+    echo [ERROR] Commit failed! Make sure there are changes to commit and Git user.name / user.email are configured.
+    pause
+    exit /b 1
+)
 
 echo.
 echo [3/3] Pushing to GitHub (Vercel will auto-deploy in ~20 seconds)...
