@@ -473,7 +473,12 @@ export default function App() {
           (Heritage Silk House editorial aesthetic)
       ============================================= */}
       <section className="relative flex min-h-screen items-center overflow-hidden bg-ivory pt-24 pb-16">
-        <SilkBackground3D variant="hero" src="/silk-gold.jpg" waveSide="right" />
+        <SilkBackground3D
+          variant="hero"
+          src="/silk-gold.jpg"
+          waveSide="right"
+          veilOpacity={0.25}
+        />
 
         <div className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-12 px-5 md:px-8 lg:grid-cols-[1.1fr_0.9fr]">
           <div
@@ -586,7 +591,7 @@ export default function App() {
           variant="hero"
           src="/silk-emerald.jpg"
           waveSide="right"
-          veilOpacity={0.14}
+          veilOpacity={0.25}
         />
         <div className="relative z-10 mx-auto max-w-6xl px-5 md:px-8">
           <div className="mx-auto max-w-2xl text-center">
@@ -721,7 +726,7 @@ export default function App() {
           src="/silk-teal.jpg"
           waveSide="left"
           mirrorX
-          veilOpacity={0.22}
+          veilOpacity={0.25}
         />
         <div className="relative z-10 mx-auto max-w-6xl px-5 md:px-8">
           {!activeCollectionMeta ? (
