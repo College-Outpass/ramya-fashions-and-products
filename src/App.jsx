@@ -581,8 +581,9 @@ export default function App() {
       {/* ============================================
           SECTION 2: DUAL SPOTLIGHT
       ============================================= */}
-      <section id="compare" className="reveal-section relative bg-ivory py-24 md:py-32">
-        <div className="mx-auto max-w-6xl px-5 md:px-8">
+      <section id="compare" className="reveal-section relative overflow-hidden bg-ivory py-24 md:py-32">
+        <SilkBackground3D variant="hero" borderTheme="emerald" veilOpacity={0.22} />
+        <div className="relative z-10 mx-auto max-w-6xl px-5 md:px-8">
           <div className="mx-auto max-w-2xl text-center">
             <span className="text-xs font-bold uppercase tracking-[0.24em] text-zari-deep">
               Signature Spotlight
@@ -709,8 +710,9 @@ export default function App() {
       {/* ============================================
           SECTION 4: CATEGORIES FIRST -> SAREE GALLERY
       ============================================= */}
-      <section id="collection" className="reveal-section scroll-mt-24 bg-ivory py-24 md:py-32">
-        <div className="mx-auto max-w-6xl px-5 md:px-8">
+      <section id="collection" className="reveal-section relative scroll-mt-24 overflow-hidden bg-ivory py-24 md:py-32">
+        <SilkBackground3D variant="hero" borderTheme="peacock" veilOpacity={0.32} />
+        <div className="relative z-10 mx-auto max-w-6xl px-5 md:px-8">
           {!activeCollectionMeta ? (
             <>
               <div className="mx-auto max-w-2xl text-center">

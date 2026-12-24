@@ -12,6 +12,7 @@ import {
 import Tilt3DCard from './Tilt3DCard'
 import { getCollectionTheme } from './CollectionCarousel'
 import { useHorizontalScroll } from '../utils/useHorizontalScroll'
+import SilkBackground3D from './SilkBackground3D'
 import {
   COLLECTIONS,
   SAREE_SHADES,
@@ -118,6 +119,8 @@ export default function ShadeStudio3D({
       id="shade-studio"
       className={`linen-grain relative overflow-hidden py-24 transition-colors duration-700 md:py-32 ${theme.stageBg}`}
     >
+      {/* Live waving Royal Plum silk border */}
+      <SilkBackground3D variant="hero" borderTheme="plum" mirrorX veilOpacity={0.32} />
       {/* Ambient shading glow unique to each collection */}
       <div
         className="pointer-events-none absolute -left-24 top-16 h-[28rem] w-[28rem] rounded-full opacity-20 blur-3xl transition-colors duration-700"
@@ -128,7 +131,7 @@ export default function ShadeStudio3D({
         style={{ backgroundColor: theme.glowB }}
       />
 
-      <div className="relative mx-auto max-w-6xl px-5 md:px-8">
+      <div className="relative z-10 mx-auto max-w-6xl px-5 md:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-zari/35 bg-ivory-pure/90 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-zari-deep shadow-sm backdrop-blur-sm">
             <Rotate3d className="h-3.5 w-3.5" />

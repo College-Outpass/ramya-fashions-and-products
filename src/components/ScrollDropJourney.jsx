@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown } from 'lucide-react'
 import { STORE_CONFIG, formatINR } from '../data/sarees'
+import SilkBackground3D from './SilkBackground3D'
 
 /**
  * Clean, minimal scroll-driven saree showcase:
@@ -95,19 +96,13 @@ export default function ScrollDropJourney() {
       aria-label="Scroll-driven saree showcase"
     >
       <div className="sticky top-0 flex h-screen w-full items-center overflow-hidden px-5 md:px-10">
-        {/* Subtle faded cream-gold silk drape echoing the hero without distracting from the saree */}
-        <img
-          src="/hero-ivory-silk.jpg"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover opacity-25 transition-transform duration-700"
-          style={{ transform: `scale(${1.04 + p * 0.04}) translate3d(${(p - 0.5) * -18}px, 0, 0)` }}
-        />
+        {/* Live waving Lotus Rose silk border echoing the hero */}
+        <SilkBackground3D variant="hero" borderTheme="lotus" mirrorX veilOpacity={0.14} />
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'radial-gradient(circle at 50% 52%, rgba(212,168,75,0.12) 0%, rgba(244,236,223,0.62) 55%, rgba(244,236,223,0.85) 100%)',
+              'radial-gradient(circle at 50% 52%, rgba(255,250,251,0.16) 0%, rgba(253,244,246,0.06) 55%, rgba(253,244,246,0.2) 100%)',
           }}
         />
 
