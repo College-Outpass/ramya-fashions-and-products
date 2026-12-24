@@ -21,6 +21,7 @@ import Tilt3DCard from './components/Tilt3DCard'
 import Navbar from './components/Navbar'
 import ScrollProgressRail from './components/ScrollProgressRail'
 import CategorySlider from './components/CategorySlider'
+import CollectionCarousel, { getCollectionTheme } from './components/CollectionCarousel'
 import HeroSpotlightDeck from './components/HeroSpotlightDeck'
 import ScrollDropJourney from './components/ScrollDropJourney'
 import ShadeStudio3D from './components/ShadeStudio3D'
@@ -578,96 +579,11 @@ export default function App() {
                 </p>
               </div>
 
-              <div
-                className={`mt-12 grid gap-6 md:grid-cols-2 md:gap-8 ${
-                  COLLECTIONS.length >= 3 ? 'lg:grid-cols-3' : ''
-                }`}
-              >
-                {COLLECTIONS.map((col, idx) => {
-                  const colItems = liveSarees.filter((s) => s.collectionId === col.id)
-                  const coverImage = colItems[0]?.image
-                  const colDiscount = Math.round(((col.mrp - col.offerPrice) / col.mrp) * 100)
-                  const previewSwatches = colItems.slice(0, 6)
-
-                  return (
-                    <button
-                      key={col.id}
-                      type="button"
-                      onClick={() => openCollection(col.id)}
-                      className="group flex h-full flex-col overflow-hidden rounded-[2rem] border border-zari/30 bg-ivory-pure p-3 text-left shadow-xl shadow-espresso/8 transition-all duration-300 hover:-translate-y-1.5 hover:border-emerald-silk/60 hover:shadow-2xl hover:shadow-espresso/15 sm:p-4"
-                    >
-                      <div className="relative overflow-hidden rounded-[1.5rem] bg-ivory-warm">
-                        <img
-                          src={coverImage}
-                          alt={col.name}
-                          className="aspect-[4/3] w-full object-cover transition duration-700 group-hover:scale-105"
-                        />
-                        <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-                          <span className="rounded-full bg-emerald-silk px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-ivory-pure shadow">
-                            {idx === COLLECTIONS.length - 1 ? 'New · Live Now' : 'Live Now'}
-                          </span>
-                          <span className="zari-shimmer rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-espresso-deep shadow">
-                            {colDiscount}% Off
-                          </span>
-                        </div>
-                        <div className="absolute bottom-3 left-3 rounded-full bg-espresso/90 px-3.5 py-1 text-[11px] font-bold text-ivory-pure backdrop-blur-sm">
-                          {colItems.length} Shades Available
-                        </div>
-                      </div>
-
-                      <div className="flex flex-1 flex-col justify-between px-2 pb-2 pt-5">
-                        <div>
-                          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-zari-deep">
-                            {col.tag}
-                          </span>
-                          <h3 className="mt-1.5 font-display text-3xl font-bold leading-tight text-espresso transition group-hover:text-emerald-silk sm:text-4xl">
-                            {col.name}
-                          </h3>
-                          <p className="mt-2 text-sm leading-relaxed text-espresso-muted">
-                            {col.description}
-                          </p>
-
-                          <div className="mt-4 flex items-center gap-2">
-                            <div className="flex -space-x-1.5">
-                              {previewSwatches.map((s) => (
-                                <span
-                                  key={s.id}
-                                  className="h-5 w-5 rounded-full border-2 border-ivory-pure shadow-sm"
-                                  style={{
-                                    background: `linear-gradient(135deg, ${s.bodyColor} 55%, ${s.borderColor} 55%)`,
-                                  }}
-                                />
-                              ))}
-                            </div>
-                            <span className="text-xs font-semibold text-espresso-muted">
-                              +{Math.max(0, colItems.length - previewSwatches.length)} more shades
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-espresso/10 pt-4">
-                          <div className="flex items-baseline gap-2">
-                            <span className="price-num text-3xl font-extrabold text-espresso">
-                              {formatINR(col.offerPrice)}
-                            </span>
-                            <span className="price-num text-sm font-medium text-espresso-muted/55 line-through">
-                              {formatINR(col.mrp)}
-                            </span>
-                            <span className="text-[11px] font-semibold text-espresso-muted">
-                              {STORE_CONFIG.shippingNote}
-                            </span>
-                          </div>
-
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-silk px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-ivory-pure shadow-md transition group-hover:bg-emerald-deep">
-                            View Sarees
-                            <ArrowRight className="h-3.5 w-3.5 text-zari-bright transition-transform group-hover:translate-x-0.5" />
-                          </span>
-                        </div>
-                      </div>
-                    </button>
-                  )
-                })}
-              </div>
+              <CollectionCarousel
+                collections={COLLECTIONS}
+                sarees={liveSarees}
+                onOpenCollection={openCollection}
+              />
 
               {comingSoonCategories.length > 0 && (
                 <div className="mt-12">
@@ -723,18 +639,19 @@ export default function App() {
                       Back to Categories
                     </button>
 
-                    <div className="flex flex-wrap gap-2">
-                      {COLLECTIONS.map((c) => {
+                    <div className="flex max-w-full snap-x snap-mandatory gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      {COLLECTIONS.map((c, idx) => {
                         const count = liveSarees.filter((s) => s.collectionId === c.id).length
                         const isSelected = c.id === col.id
+                        const cTheme = getCollectionTheme(idx)
                         return (
                           <button
                             key={c.id}
                             type="button"
                             onClick={() => openCollection(c.id)}
-                            className={`rounded-full px-4 py-2 text-xs font-bold transition ${
+                            className={`shrink-0 snap-start whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold transition ${
                               isSelected
-                                ? 'bg-emerald-silk text-ivory-pure shadow-md'
+                                ? `${cTheme.badgeBg} shadow-md`
                                 : 'border border-espresso/15 bg-ivory-pure text-espresso-soft hover:border-zari hover:text-espresso'
                             }`}
                           >

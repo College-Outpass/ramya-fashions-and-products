@@ -1,6 +1,15 @@
-import { useState, useEffect } from 'react'
-import { Plus, Sparkles, Eye, Rotate3d, ShoppingBag } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import {
+  Plus,
+  Sparkles,
+  Eye,
+  Rotate3d,
+  ShoppingBag,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react'
 import Tilt3DCard from './Tilt3DCard'
+import { getCollectionTheme } from './CollectionCarousel'
 import {
   COLLECTIONS,
   SAREE_SHADES,
@@ -24,6 +33,7 @@ export default function ShadeStudio3D({
     selectedSaree.collectionId || COLLECTIONS[0].id
   )
   const [isTransitioning, setIsTransitioning] = useState(false)
+  const filmstripRef = useRef(null)
 
   useEffect(() => {
     setActiveView('flat')
@@ -35,14 +45,46 @@ export default function ShadeStudio3D({
     return () => clearTimeout(timer)
   }, [selectedSaree.id])
 
+  const collectionIndex = Math.max(
+    0,
+    COLLECTIONS.findIndex((c) => c.id === activeCollection)
+  )
+  const activeCollectionMeta = COLLECTIONS[collectionIndex] || COLLECTIONS[0]
+  const theme = getCollectionTheme(collectionIndex)
+
   const collectionSarees = sarees.filter(
     (s) => (s.collectionId || COLLECTIONS[0].id) === activeCollection
   )
+  const currentShadeIdx = Math.max(
+    0,
+    collectionSarees.findIndex((s) => s.id === selectedSaree.id)
+  )
+
   const activeOffer = getSareePrice(selectedSaree)
   const activeMrp = getSareeMrp(selectedSaree)
   const activeDiscount = getSareeDiscountPercent(selectedSaree)
-  const activeCollectionMeta =
-    COLLECTIONS.find((c) => c.id === activeCollection) || COLLECTIONS[0]
+
+  // Keep active shade visible inside the horizontal filmstrip
+  useEffect(() => {
+    const strip = filmstripRef.current
+    if (!strip) return
+    const activeBtn = strip.querySelector(`[data-shade-id="${selectedSaree.id}"]`)
+    if (activeBtn) {
+      activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+    }
+  }, [selectedSaree.id, activeCollection])
+
+  const scrollFilmstrip = (dir) => {
+    const strip = filmstripRef.current
+    if (!strip) return
+    strip.scrollBy({ left: dir * 280, behavior: 'smooth' })
+  }
+
+  const stepShade = (dir) => {
+    if (collectionSarees.length === 0) return
+    const nextIdx = (currentShadeIdx + dir + collectionSarees.length) % collectionSarees.length
+    onSelectSaree(collectionSarees[nextIdx])
+  }
 
   const views = [
     { id: 'flat', label: 'Flat-Lay', src: selectedSaree.image },
@@ -56,26 +98,24 @@ export default function ShadeStudio3D({
 
   const currentSrc = (views.find((v) => v.id === activeView) || views[0]).src
 
-  const waMessage = `Hi ${STORE_CONFIG.brandName}! I would like to order *${selectedSaree.name}* (${selectedSaree.code}) from *${activeCollectionMeta.name}* at *${formatINR(activeOffer)}* ${STORE_CONFIG.shippingNote}.`
-
   return (
     <section
       id="shade-studio"
-      className="linen-grain relative overflow-hidden bg-ivory-warm py-24 md:py-32"
+      className={`linen-grain relative overflow-hidden py-24 transition-colors duration-700 md:py-32 ${theme.stageBg}`}
     >
-      {/* Subtle color glow matching selected saree */}
+      {/* Ambient shading glow unique to each collection */}
       <div
-        className="pointer-events-none absolute -left-24 top-16 h-96 w-96 rounded-full opacity-15 blur-3xl transition-colors duration-700"
-        style={{ backgroundColor: selectedSaree.bodyColor }}
+        className="pointer-events-none absolute -left-24 top-16 h-[28rem] w-[28rem] rounded-full opacity-20 blur-3xl transition-colors duration-700"
+        style={{ backgroundColor: theme.glowA }}
       />
       <div
-        className="pointer-events-none absolute -right-24 bottom-12 h-96 w-96 rounded-full opacity-15 blur-3xl transition-colors duration-700"
-        style={{ backgroundColor: selectedSaree.borderColor }}
+        className="pointer-events-none absolute -right-24 bottom-12 h-[28rem] w-[28rem] rounded-full opacity-20 blur-3xl transition-colors duration-700"
+        style={{ backgroundColor: theme.glowB }}
       />
 
       <div className="relative mx-auto max-w-6xl px-5 md:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-zari/35 bg-ivory-pure px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-zari-deep shadow-sm">
+          <div className="inline-flex items-center gap-2 rounded-full border border-zari/35 bg-ivory-pure/90 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-zari-deep shadow-sm backdrop-blur-sm">
             <Rotate3d className="h-3.5 w-3.5" />
             Interactive 3D Shade Studio
           </div>
@@ -83,15 +123,18 @@ export default function ShadeStudio3D({
             Pick your <span className="zari-text italic">shade.</span>
           </h2>
           <p className="mt-4 text-base text-espresso-muted md:text-lg">
-            Move your cursor across the silk stage to catch the zari shimmer. Explore all{' '}
-            <strong className="text-espresso">{sarees.length} Kubera Silk</strong> shades across
-            both live collections.
+            Swipe across collections &amp; real saree thumbnails below — each collection has its
+            own signature lighting and finish.
           </p>
+        </div>
 
-          <div className="mt-6 inline-flex flex-wrap justify-center gap-1.5 rounded-full border border-espresso/12 bg-ivory-pure p-1.5 shadow-sm">
-            {COLLECTIONS.map((col) => {
+        {/* Single-row scrollable collection tabs */}
+        <div className="mt-8 flex justify-center">
+          <div className="flex max-w-full snap-x snap-mandatory gap-2 overflow-x-auto rounded-full border border-espresso/12 bg-ivory-pure/85 p-1.5 shadow-sm backdrop-blur-sm [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {COLLECTIONS.map((col, idx) => {
               const count = sarees.filter((s) => s.collectionId === col.id).length
               const isColActive = activeCollection === col.id
+              const colTheme = getCollectionTheme(idx)
               return (
                 <button
                   key={col.id}
@@ -101,9 +144,9 @@ export default function ShadeStudio3D({
                     const firstInCol = sarees.find((s) => s.collectionId === col.id)
                     if (firstInCol) onSelectSaree(firstInCol)
                   }}
-                  className={`rounded-full px-4 py-2 text-xs font-bold transition ${
+                  className={`shrink-0 snap-start whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold transition ${
                     isColActive
-                      ? 'bg-emerald-silk text-ivory-pure shadow'
+                      ? `${colTheme.badgeBg} shadow-md`
                       : 'text-espresso-soft hover:bg-ivory-warm hover:text-espresso'
                   }`}
                 >
@@ -114,11 +157,12 @@ export default function ShadeStudio3D({
           </div>
         </div>
 
-        <div className="mt-14 grid items-center gap-10 lg:grid-cols-[1.08fr_1fr] lg:gap-14">
+        <div className="mt-12 grid items-center gap-10 lg:grid-cols-[1.06fr_1fr] lg:gap-14">
+          {/* Left: 3D tilt stage */}
           <div className="flex flex-col items-center">
             <Tilt3DCard
               maxTilt={11}
-              className="group w-full max-w-lg cursor-pointer overflow-hidden rounded-[2rem] border border-zari/30 bg-ivory-pure p-3 shadow-[0_28px_65px_-20px_rgba(34,23,19,0.22)]"
+              className="group w-full max-w-lg cursor-pointer overflow-hidden rounded-[2rem] border border-zari/35 bg-ivory-pure p-3 shadow-[0_28px_65px_-20px_rgba(34,23,19,0.24)]"
               onClick={() => onInspect(selectedSaree)}
             >
               <div className="relative overflow-hidden rounded-[1.5rem] bg-ivory-sand/50">
@@ -126,7 +170,7 @@ export default function ShadeStudio3D({
                   key={currentSrc}
                   src={currentSrc}
                   alt={selectedSaree.name}
-                  className={`aspect-[4/5] w-full object-cover transition-all duration-500 ${
+                  className={`aspect-[4/5] w-full object-cover object-top transition-all duration-500 ${
                     isTransitioning ? 'scale-[1.04] opacity-70' : 'scale-100 opacity-100'
                   }`}
                 />
@@ -140,6 +184,39 @@ export default function ShadeStudio3D({
                       {activeDiscount}% Off
                     </span>
                   )}
+                </div>
+
+                {/* Prev / Next quick flip buttons on stage */}
+                {collectionSarees.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        stepShade(-1)
+                      }}
+                      aria-label="Previous shade"
+                      className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-ivory-pure/92 text-espresso shadow-md backdrop-blur-sm transition hover:bg-espresso hover:text-ivory-pure"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        stepShade(1)
+                      }}
+                      aria-label="Next shade"
+                      className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-ivory-pure/92 text-espresso shadow-md backdrop-blur-sm transition hover:bg-espresso hover:text-ivory-pure"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </>
+                )}
+
+                <div className="absolute bottom-3 left-3 rounded-full bg-espresso/85 px-3 py-1 text-[11px] font-semibold text-ivory-pure backdrop-blur-sm">
+                  {String(currentShadeIdx + 1).padStart(2, '0')} /{' '}
+                  {String(collectionSarees.length).padStart(2, '0')}
                 </div>
 
                 <div className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full border border-zari/40 bg-ivory-pure/92 px-3 py-1.5 text-[11px] font-semibold text-espresso shadow backdrop-blur-sm">
@@ -157,7 +234,7 @@ export default function ShadeStudio3D({
                     onClick={() => setActiveView(v.id)}
                     className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                       activeView === v.id
-                        ? 'bg-emerald-silk text-ivory-pure shadow'
+                        ? `${theme.badgeBg} shadow`
                         : 'text-espresso-soft hover:bg-ivory-warm hover:text-espresso'
                     }`}
                   >
@@ -168,11 +245,12 @@ export default function ShadeStudio3D({
             )}
           </div>
 
-          <div>
+          {/* Right: Info + Scrollable Shade Filmstrip */}
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-2 rounded-full bg-emerald-soft px-3.5 py-1 text-xs font-bold text-emerald-silk">
+              <div className="inline-flex items-center gap-2 rounded-full bg-ivory-pure/90 px-3.5 py-1 text-xs font-bold text-emerald-silk shadow-sm ring-1 ring-espresso/8">
                 <Sparkles className="h-3.5 w-3.5" />
-                Direct Manufacturer Price
+                {activeCollectionMeta.shortName}
               </div>
               <span
                 className={`price-num inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
@@ -180,7 +258,7 @@ export default function ShadeStudio3D({
                     ? 'bg-red-100 text-red-700'
                     : (selectedSaree.stock ?? 0) <= 3
                       ? 'bg-amber-100 text-amber-800'
-                      : 'bg-ivory-pure text-espresso-soft border border-espresso/12'
+                      : 'border border-espresso/12 bg-ivory-pure text-espresso-soft'
                 }`}
               >
                 <span
@@ -206,7 +284,7 @@ export default function ShadeStudio3D({
               {selectedSaree.description}
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-4 rounded-2xl border border-zari/25 bg-ivory-pure px-5 py-4 shadow-md shadow-espresso/5">
+            <div className="mt-6 flex flex-wrap items-center gap-4 rounded-2xl border border-zari/25 bg-ivory-pure/95 px-5 py-4 shadow-md shadow-espresso/5">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-espresso-muted">
                   Offer Price · {activeCollectionMeta.shortName}
@@ -230,42 +308,74 @@ export default function ShadeStudio3D({
               </div>
             </div>
 
+            {/* Single-row scrollable shade photo filmstrip */}
             <div className="mt-7">
-              <div className="mb-3 flex items-center justify-between">
+              <div className="mb-3 flex items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-[0.18em] text-espresso-soft">
-                  Select Shade ({collectionSarees.length} Available)
+                  Browse Shades ({collectionSarees.length})
                 </span>
-                <span className="text-xs font-medium text-espresso-muted">
-                  Body + Contrast Border
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => scrollFilmstrip(-1)}
+                    aria-label="Scroll shades left"
+                    className="flex h-7 w-7 items-center justify-center rounded-full border border-espresso/15 bg-ivory-pure text-espresso transition hover:bg-espresso hover:text-ivory-pure"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollFilmstrip(1)}
+                    aria-label="Scroll shades right"
+                    className="flex h-7 w-7 items-center justify-center rounded-full border border-espresso/15 bg-ivory-pure text-espresso transition hover:bg-espresso hover:text-ivory-pure"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
 
-              <div className="grid grid-cols-6 gap-1.5 sm:gap-2.5">
+              <div
+                ref={filmstripRef}
+                className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
                 {collectionSarees.map((saree) => {
                   const isActive = saree.id === selectedSaree.id
+                  const shortCode = saree.code.includes('-')
+                    ? `#${saree.code.split('-').pop()}`
+                    : saree.code
                   return (
                     <button
                       key={saree.id}
+                      type="button"
+                      data-shade-id={saree.id}
                       onClick={() => onSelectSaree(saree)}
                       title={`${saree.code} — ${saree.name}`}
-                      className={`group relative flex flex-col items-center rounded-xl border p-1.5 transition-all sm:rounded-2xl sm:p-2 ${
+                      className={`group relative w-[4.85rem] shrink-0 snap-center overflow-hidden rounded-2xl border p-1 transition-all sm:w-[5.35rem] ${
                         isActive
-                          ? 'scale-105 border-emerald-silk bg-ivory-pure shadow-lg shadow-emerald-silk/15 ring-2 ring-zari-bright'
-                          : 'border-espresso/10 bg-ivory-pure/75 hover:-translate-y-0.5 hover:border-zari/60 hover:bg-ivory-pure'
+                          ? 'scale-[1.03] border-espresso bg-ivory-pure shadow-lg ring-2 ring-zari-bright'
+                          : 'border-espresso/12 bg-ivory-pure/75 opacity-85 hover:-translate-y-0.5 hover:border-zari/70 hover:opacity-100'
                       }`}
                     >
+                      <div className="relative overflow-hidden rounded-xl bg-ivory-warm">
+                        <img
+                          src={saree.image}
+                          alt={saree.name}
+                          loading="lazy"
+                          className="aspect-[4/5] w-full object-cover object-top"
+                        />
+                        <span
+                          className="absolute bottom-1 left-1 h-3.5 w-3.5 rounded-full border border-white shadow"
+                          style={{
+                            background: `linear-gradient(135deg, ${saree.bodyColor} 55%, ${saree.borderColor} 55%)`,
+                          }}
+                        />
+                      </div>
                       <span
-                        className="h-7 w-7 overflow-hidden rounded-full border border-ivory-pure shadow-inner sm:h-9 sm:w-9"
-                        style={{
-                          background: `linear-gradient(135deg, ${saree.bodyColor} 58%, ${saree.borderColor} 58%)`,
-                        }}
-                      />
-                      <span
-                        className={`mt-1 text-[9px] font-bold tracking-wider sm:mt-1.5 sm:text-[10px] ${
-                          isActive ? 'text-emerald-silk' : 'text-espresso-soft'
+                        className={`mt-1 block truncate text-center text-[10px] font-bold tracking-wider ${
+                          isActive ? 'text-espresso' : 'text-espresso-soft'
                         }`}
                       >
-                        {saree.code.includes('-') ? `#${saree.code.split('-').pop()}` : saree.code}
+                        {shortCode}
                       </span>
                     </button>
                   )
@@ -273,11 +383,11 @@ export default function ShadeStudio3D({
               </div>
             </div>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
               <button
                 type="button"
                 onClick={() => onBuyNow(selectedSaree)}
-                className="flex flex-1 items-center justify-center gap-2 rounded-full bg-emerald-silk px-7 py-4 text-sm font-bold text-ivory-pure shadow-xl shadow-emerald-silk/20 transition hover:scale-[1.02] hover:bg-emerald-deep"
+                className={`flex flex-1 items-center justify-center gap-2 rounded-full px-7 py-4 text-sm font-bold shadow-xl transition hover:scale-[1.02] ${theme.ctaBg}`}
               >
                 <ShoppingBag className="h-4 w-4 text-zari-bright" />
                 Buy Now — Online Checkout
@@ -285,7 +395,7 @@ export default function ShadeStudio3D({
               <button
                 type="button"
                 onClick={() => onAddToBag(selectedSaree)}
-                className="flex items-center justify-center gap-2 rounded-full border-2 border-espresso bg-transparent px-6 py-4 text-sm font-bold text-espresso transition hover:bg-espresso hover:text-ivory-pure"
+                className="flex items-center justify-center gap-2 rounded-full border-2 border-espresso bg-ivory-pure/60 px-6 py-4 text-sm font-bold text-espresso transition hover:bg-espresso hover:text-ivory-pure"
               >
                 <Plus className="h-4 w-4" />
                 Add to Bag
