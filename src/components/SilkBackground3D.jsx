@@ -264,7 +264,7 @@ export default function SilkBackground3D({
         <div
           className="pointer-events-none absolute inset-0"
           style={{
-            background: `linear-gradient(180deg, rgba(${veilColor}, ${Math.min(0.65, veilOpacity + 0.16)}) 0%, rgba(${veilColor}, ${veilOpacity}) 16%, rgba(${veilColor}, ${veilOpacity}) 84%, rgba(${veilColor}, ${Math.min(0.65, veilOpacity + 0.16)}) 100%)`,
+            background: `linear-gradient(180deg, rgba(${veilColor}, ${Math.min(0.92, veilOpacity + 0.1)}) 0%, rgba(${veilColor}, ${veilOpacity}) 16%, rgba(${veilColor}, ${veilOpacity}) 84%, rgba(${veilColor}, ${Math.min(0.92, veilOpacity + 0.1)}) 100%)`,
           }}
         />
       )}
