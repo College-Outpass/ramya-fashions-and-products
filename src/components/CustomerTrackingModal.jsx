@@ -75,7 +75,7 @@ export default function CustomerTrackingModal({ isOpen, onClose }) {
     const digits = val.replace(/\D/g, '').slice(-10)
     const isOrderRef = /^RF-/i.test(val)
     if (!isOrderRef && digits.length !== 10) {
-      return setError('Enter your 10-digit mobile number or Order ID (e.g. RF-261223-1234).')
+      return setError('Enter your 10-digit mobile number or Order ID (e.g. RF-2412-1234).')
     }
     if (!isOrderRef) {
       try {
@@ -176,7 +176,7 @@ export default function CustomerTrackingModal({ isOpen, onClose }) {
                 type="text"
                 value={phoneInput}
                 onChange={(e) => setPhoneInput(e.target.value)}
-                placeholder="Mobile number or RF-261223-1234"
+                placeholder="Mobile number or RF-2412-1234"
                 className="price-num w-full rounded-full border border-espresso/20 bg-ivory-pure px-5 py-3 text-center text-sm font-semibold outline-none focus:border-emerald-silk focus:ring-2 focus:ring-emerald-silk/15"
               />
 

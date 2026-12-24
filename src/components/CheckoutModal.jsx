@@ -21,11 +21,10 @@ import { getActiveCustomer } from './CustomerAccountModal'
 
 function generateOrderRef() {
   const d = new Date()
-  const yy = String(d.getFullYear()).slice(-2)
-  const mm = String(d.getMonth() + 1).padStart(2, '0')
   const dd = String(d.getDate()).padStart(2, '0')
+  const mm = String(d.getMonth() + 1).padStart(2, '0')
   const rand = Math.floor(1000 + Math.random() * 9000)
-  return `RF-${yy}${mm}${dd}-${rand}`
+  return `RF-${dd}${mm}-${rand}`
 }
 
 function loadRazorpayScript() {
@@ -42,7 +41,7 @@ function loadRazorpayScript() {
 
 export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete, onOpenPolicy }) {
   const [step, setStep] = useState('address') // 'address' | 'confirmed'
-  const [orderRef] = useState(() => generateOrderRef())
+  const [orderRef, setOrderRef] = useState(() => generateOrderRef())
   const [paymentId, setPaymentId] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -58,9 +57,12 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
     pincode: '',
   })
 
-  // Auto-fill saved delivery address & email for signed-in customers
+  // Auto-fill saved delivery address & email for signed-in customers + fresh Order ID per checkout
   useEffect(() => {
     if (!isOpen) return
+    if (step === 'address') {
+      setOrderRef(generateOrderRef())
+    }
     const customer = getActiveCustomer()
     if (customer) {
       setForm((prev) => ({
