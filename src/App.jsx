@@ -592,7 +592,7 @@ export default function App() {
           variant="hero"
           src="/silk-ivory.jpg?v=2"
           waveSide="right"
-          veilOpacity={0.15}
+          veilOpacity={0}
           borderOpacity={1}
         />
         <div className="relative z-10 mx-auto max-w-6xl px-5 md:px-8">
@@ -727,7 +727,7 @@ export default function App() {
           variant="hero"
           src="/silk-ivory.jpg?v=2"
           waveSide="right"
-          veilOpacity={0.15}
+          veilOpacity={0}
           borderOpacity={1}
         />
         <div className="relative z-10 mx-auto max-w-6xl px-5 md:px-8">

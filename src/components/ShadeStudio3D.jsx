@@ -125,7 +125,7 @@ export default function ShadeStudio3D({
         src="/silk-ivory.jpg?v=2"
         waveSide="right"
         mirrorX
-        veilOpacity={0.15}
+        veilOpacity={0}
         borderOpacity={1}
       />
       {/* Ambient shading glow unique to each collection */}
