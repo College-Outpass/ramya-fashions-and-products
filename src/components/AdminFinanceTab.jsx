@@ -23,7 +23,8 @@ const DEFAULT_CONFIG = {
   avgCourierCost: 85, // ₹ per order (actual courier paid)
   packingCostPerSaree: 15, // ₹ per saree (cover + label)
   gatewayFeePct: 2, // Razorpay fee %
-  gstRatePct: 5, // Included GST % on saree prices (verify with CA)
+  gstRatePct: 5, // Included GST % on unstitched sarees (flat 5%)
+  hsnCode: STORE_CONFIG.hsnCode || '5408', // 5408 Art Silk / Viscose, 5007 Pure Silk, 5407 Synthetic
   expenses: [], // [{ id, month: 'YYYY-MM', title, category, amount }]
 }
 
@@ -411,6 +412,7 @@ export default function AdminFinanceTab({ orders = [], uniqueVisitors = 0 }) {
 
     // CA-ready GST Report sheet (back-calculated from GST-inclusive saree subtotal)
     const gstRate = Number(config.gstRatePct) > 0 ? Number(config.gstRatePct) : 5
+    const hsnCode = String(config.hsnCode || STORE_CONFIG.hsnCode || '5408').trim() || '5408'
     const halfRate = gstRate / 2
     const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100
     const isKarnataka = (st) => {
@@ -419,6 +421,7 @@ export default function AdminFinanceTab({ orders = [], uniqueVisitors = 0 }) {
     }
 
     let sumSareeGross = 0
+    let sumUnits = 0
     let sumTaxable = 0
     let sumCgst = 0
     let sumSgst = 0
@@ -428,6 +431,7 @@ export default function AdminFinanceTab({ orders = [], uniqueVisitors = 0 }) {
     let sumGrand = 0
 
     const gstRows = filteredOrders.map((o) => {
+      const b = calcOrderBreakdown(o)
       const shipping = r2(o.shipping)
       const grand = r2(o.total)
       const sareeGross = r2(o.subtotal != null ? o.subtotal : Math.max(0, grand - shipping))
@@ -438,6 +442,7 @@ export default function AdminFinanceTab({ orders = [], uniqueVisitors = 0 }) {
       const sgst = intra ? r2(totalGst - cgst) : 0
       const igst = intra ? 0 : totalGst
 
+      sumUnits += b.units
       sumSareeGross += sareeGross
       sumTaxable += taxable
       sumCgst += cgst
@@ -454,16 +459,18 @@ export default function AdminFinanceTab({ orders = [], uniqueVisitors = 0 }) {
         Customer: o.customer_name,
         State: o.state || '',
         Supply_Type: intra ? 'Intra-State (KA)' : 'Inter-State',
+        HSN_Code: hsnCode,
+        Qty_PCS: b.units,
         Status: o.status,
         Saree_Gross_Incl_GST: sareeGross,
         Taxable_Value: taxable,
+        GST_Rate_Pct: `${gstRate}%`,
         [`CGST_${halfRate}pct`]: cgst,
         [`SGST_${halfRate}pct`]: sgst,
         [`IGST_${gstRate}pct`]: igst,
         Total_GST_On_Sarees: totalGst,
         Shipping_Separate_INR: shipping,
         Order_Total_INR: grand,
-        Note: 'Confirm shipping GST & HSN with CA',
       }
     })
 
@@ -474,20 +481,40 @@ export default function AdminFinanceTab({ orders = [], uniqueVisitors = 0 }) {
       Customer: `${filteredOrders.length} orders`,
       State: '',
       Supply_Type: '',
+      HSN_Code: hsnCode,
+      Qty_PCS: sumUnits,
       Status: '',
       Saree_Gross_Incl_GST: r2(sumSareeGross),
       Taxable_Value: r2(sumTaxable),
+      GST_Rate_Pct: `${gstRate}%`,
       [`CGST_${halfRate}pct`]: r2(sumCgst),
       [`SGST_${halfRate}pct`]: r2(sumSgst),
       [`IGST_${gstRate}pct`]: r2(sumIgst),
       Total_GST_On_Sarees: r2(sumGst),
       Shipping_Separate_INR: r2(sumShipping),
       Order_Total_INR: r2(sumGrand),
-      Note: `${gstRate}% GST back-calculated from inclusive saree prices`,
     })
 
     const gstSheet = XLSX.utils.json_to_sheet(gstRows)
     XLSX.utils.book_append_sheet(wb, gstSheet, 'GST Report (CA)')
+
+    const hsnSheet = XLSX.utils.json_to_sheet([
+      {
+        HSN_Code: hsnCode,
+        Description: 'Unstitched Woven Sarees (Art Silk / Silk Blend)',
+        UQC: 'PCS',
+        Total_Qty: sumUnits,
+        Total_Value_INR: r2(sumSareeGross),
+        Rate_Pct: gstRate,
+        Taxable_Value_INR: r2(sumTaxable),
+        [`CGST_${halfRate}pct`]: r2(sumCgst),
+        [`SGST_${halfRate}pct`]: r2(sumSgst),
+        [`IGST_${gstRate}pct`]: r2(sumIgst),
+        Total_Tax_INR: r2(sumGst),
+        Note: '5408 Art Silk/Viscose | 5007 Pure Silk | 5407 Synthetic Filament',
+      },
+    ])
+    XLSX.utils.book_append_sheet(wb, hsnSheet, 'HSN Summary (GSTR-1)')
 
     XLSX.writeFile(wb, `ramya-fashions-pnl-gst-${thisMonthKey}.xlsx`)
   }
@@ -585,7 +612,7 @@ export default function AdminFinanceTab({ orders = [], uniqueVisitors = 0 }) {
             ))}
           </div>
 
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <div className="rounded-2xl border border-espresso/10 bg-ivory p-3">
               <label className="block text-[11px] font-bold text-espresso">
                 Actual Courier Cost / Order (₹)
@@ -632,6 +659,37 @@ export default function AdminFinanceTab({ orders = [], uniqueVisitors = 0 }) {
                 }
                 className="price-num mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory-pure px-3 py-1.5 text-sm font-bold outline-none focus:border-emerald-silk"
               />
+            </div>
+            <div className="rounded-2xl border border-espresso/10 bg-ivory p-3">
+              <label className="block text-[11px] font-bold text-espresso">
+                Included GST Rate (%)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={28}
+                step={0.5}
+                value={config.gstRatePct ?? 5}
+                onChange={(e) =>
+                  setConfig((p) => ({ ...p, gstRatePct: Math.max(0, Number(e.target.value) || 0) }))
+                }
+                className="price-num mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory-pure px-3 py-1.5 text-sm font-bold outline-none focus:border-emerald-silk"
+              />
+              <p className="mt-1 text-[9.5px] text-espresso-muted">Unstitched sarees: flat 5%</p>
+            </div>
+            <div className="rounded-2xl border border-espresso/10 bg-ivory p-3">
+              <label className="block text-[11px] font-bold text-espresso">
+                Saree HSN Code
+              </label>
+              <input
+                type="text"
+                maxLength={10}
+                value={config.hsnCode ?? '5408'}
+                onChange={(e) => setConfig((p) => ({ ...p, hsnCode: e.target.value }))}
+                placeholder="5408"
+                className="price-num mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory-pure px-3 py-1.5 text-sm font-bold outline-none focus:border-emerald-silk"
+              />
+              <p className="mt-1 text-[9.5px] text-espresso-muted">5408 Art Silk · 5007 Pure · 5407 Poly</p>
             </div>
           </div>
         </div>

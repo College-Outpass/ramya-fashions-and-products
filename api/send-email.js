@@ -10,6 +10,7 @@
  */
 
 const STORE_GSTIN = process.env.STORE_GSTIN || '29BMXPM7862A1ZE'
+const STORE_HSN = process.env.STORE_HSN || '5408'
 
 const COURIER_URLS = {
   dtdc: 'https://www.dtdc.in/tracking.asp',
@@ -149,7 +150,7 @@ function buildConfirmationHtml(order, isOwnerCopy = false) {
       </tr>
       <tr>
         <td colspan="2" align="right" style="padding:4px 0 0;font-size:11px;color:#6E5A52;">
-          All saree prices are inclusive of all taxes (GST included)${STORE_GSTIN ? ` · GSTIN: ${escapeHtml(STORE_GSTIN)}` : ''}
+          All saree prices are inclusive of 5% GST${STORE_HSN ? ` (HSN: ${escapeHtml(STORE_HSN)})` : ''}${STORE_GSTIN ? ` · GSTIN: ${escapeHtml(STORE_GSTIN)}` : ''}
         </td>
       </tr>
     </table>

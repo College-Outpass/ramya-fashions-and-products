@@ -10,6 +10,8 @@ export const STORE_CONFIG = {
   offerPrice: 999,
   shippingNote: 'Incl. of all taxes · + Shipping',
   gstin: '29BMXPM7862A1ZE',
+  // Default HSN for unstitched woven art silk / viscose sarees (5408). Use 5007 for pure silk, 5407 for synthetic filament.
+  hsnCode: '5408',
   // Replace with your 12-digit WhatsApp number (country code + number, no + or spaces)
   whatsappNumber: '919515189060',
   whatsappDisplay: '+91 95151 89060',
