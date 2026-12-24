@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, lazy, Suspense } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -16,6 +16,9 @@ import {
   MapPin,
   Eye,
   Heart,
+  Search,
+  X,
+  Clock,
 } from 'lucide-react'
 import SilkBackground3D from './components/SilkBackground3D'
 import Tilt3DCard from './components/Tilt3DCard'
@@ -33,8 +36,11 @@ import LightboxModal from './components/LightboxModal'
 import PolicyModal from './components/PolicyModal'
 import WhatsAppChatbot from './components/WhatsAppChatbot'
 import CustomerAccountModal, { getActiveCustomer } from './components/CustomerAccountModal'
-import AdminDashboardModal from './components/AdminDashboardModal'
+import CustomerTrustSection from './components/CustomerTrustSection'
+import { useHorizontalScroll } from './utils/useHorizontalScroll'
 import { trackEvent } from './utils/analytics'
+
+const AdminDashboardModal = lazy(() => import('./components/AdminDashboardModal'))
 import { supabase } from './utils/supabaseClient'
 import {
   STORE_CONFIG,
@@ -53,8 +59,34 @@ export default function App() {
   const [selectedSaree, setSelectedSaree] = useState(SAREE_SHADES[0])
   const [activeCollection, setActiveCollection] = useState(null) // null = Categories grid first
   const [activeFilter, setActiveFilter] = useState('All')
-  const [bagItems, setBagItems] = useState([])
+  const [searchQuery, setSearchQuery] = useState('')
+  const [sortBy, setSortBy] = useState('featured') // 'featured' | 'price-asc' | 'price-desc'
+  const [inStockOnly, setInStockOnly] = useState(false)
+  const [bagItems, setBagItems] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('rf_bag_v1') || '[]')
+      if (!Array.isArray(saved)) return []
+      return saved
+        .map((entry) => {
+          const found = SAREE_SHADES.find((s) => s.id === entry?.id)
+          const qty = Math.max(1, Math.floor(Number(entry?.qty) || 0))
+          return found && qty > 0 ? { saree: found, qty } : null
+        })
+        .filter(Boolean)
+    } catch {
+      return []
+    }
+  })
   const [bagOpen, setBagOpen] = useState(false)
+  const [recentIds, setRecentIds] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('rf_recent_v1') || '[]')
+      return Array.isArray(saved) ? saved : []
+    } catch {
+      return []
+    }
+  })
+  const recentRailRef = useHorizontalScroll()
   const [wishlistIds, setWishlistIds] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('rf_wishlist_v1') || '[]')
@@ -153,10 +185,43 @@ export default function App() {
     return () => sub?.subscription?.unsubscribe()
   }, [])
 
-  // Record product view whenever a saree preview is opened
+  // Support shared saree deep link (?saree=KBR-01) on first load
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const code = params.get('saree')
+    if (!code) return
+    const target = liveSarees.find((s) => s.code.toLowerCase() === code.trim().toLowerCase())
+    if (target) {
+      setLightboxSaree(target)
+      setSelectedSaree(target)
+    }
+  }, [liveSarees])
+
+  // Persist Order Bag in localStorage so customers never lose their cart on refresh
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        'rf_bag_v1',
+        JSON.stringify(bagItems.map((i) => ({ id: i.saree.id, qty: i.qty })))
+      )
+    } catch {
+      // ignore
+    }
+  }, [bagItems])
+
+  // Record product view & save to Recently Viewed whenever a saree preview is opened
   useEffect(() => {
     if (lightboxSaree) {
       trackEvent('product_view', { code: lightboxSaree.code, name: lightboxSaree.name })
+      setRecentIds((prev) => {
+        const next = [lightboxSaree.id, ...prev.filter((id) => id !== lightboxSaree.id)].slice(0, 8)
+        try {
+          localStorage.setItem('rf_recent_v1', JSON.stringify(next))
+        } catch {
+          // ignore
+        }
+        return next
+      })
     }
   }, [lightboxSaree])
 
@@ -314,9 +379,25 @@ export default function App() {
     []
   )
 
+  const recentItems = useMemo(
+    () => recentIds.map((id) => liveSarees.find((s) => s.id === id)).filter(Boolean),
+    [recentIds, liveSarees]
+  )
+
+  const trimmedSearch = searchQuery.trim().toLowerCase()
+  const searchResults = useMemo(() => {
+    if (!trimmedSearch) return []
+    return liveSarees.filter((s) =>
+      `${s.code} ${s.name} ${s.category || ''} ${s.collectionName || ''} ${s.borderFamily || ''}`
+        .toLowerCase()
+        .includes(trimmedSearch)
+    )
+  }, [trimmedSearch, liveSarees])
+
   const openCollection = (collectionId) => {
     setActiveCollection(collectionId)
     setActiveFilter('All')
+    setSearchQuery('')
     const el = document.getElementById('collection')
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -324,6 +405,7 @@ export default function App() {
   const openCategoriesView = () => {
     setActiveCollection(null)
     setActiveFilter('All')
+    setSearchQuery('')
     const el = document.getElementById('collection')
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -638,13 +720,183 @@ export default function App() {
                   Tap any saree category below to view all available shades, descriptions, and
                   direct manufacturer prices.
                 </p>
+
+                {/* Global Search Bar across all collections */}
+                <div className="relative mx-auto mt-6 max-w-md">
+                  <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-espresso-muted" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search by saree code (KPS-12), color, or category..."
+                    className="w-full rounded-full border border-espresso/15 bg-ivory-pure py-3 pl-11 pr-10 text-sm text-espresso shadow-sm outline-none transition placeholder:text-espresso-muted/70 focus:border-emerald-silk focus:ring-2 focus:ring-emerald-silk/15"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-espresso/10 text-espresso hover:bg-espresso hover:text-ivory-pure"
+                      aria-label="Clear search"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <CollectionCarousel
-                collections={COLLECTIONS}
-                sarees={liveSarees}
-                onOpenCollection={openCollection}
-              />
+              {trimmedSearch ? (
+                <div className="mt-10">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-espresso">
+                      {searchResults.length} result{searchResults.length === 1 ? '' : 's'} for{' '}
+                      <span className="text-emerald-silk">&ldquo;{searchQuery.trim()}&rdquo;</span>
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="text-xs font-bold text-zari-deep underline hover:text-espresso"
+                    >
+                      Back to categories
+                    </button>
+                  </div>
+                  {searchResults.length === 0 ? (
+                    <p className="mt-8 rounded-3xl border border-espresso/10 bg-ivory-pure p-8 text-center text-sm text-espresso-muted">
+                      No sarees matched your search. Try a code like <strong>KBR-01</strong>,{' '}
+                      <strong>KBF-05</strong>, <strong>Pattu</strong>, or <strong>Green</strong>.
+                    </p>
+                  ) : (
+                    <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
+                      {searchResults.map((saree) => {
+                        const offer = getSareePrice(saree)
+                        const mrp = getSareeMrp(saree)
+                        return (
+                          <div
+                            key={saree.id}
+                            className="group flex flex-col overflow-hidden rounded-[1.25rem] border border-espresso/10 bg-ivory-pure p-1.5 shadow-md transition hover:-translate-y-1 hover:border-zari/55 sm:rounded-[1.8rem] sm:p-3"
+                          >
+                            <div
+                              onClick={() => setLightboxSaree(saree)}
+                              className="relative cursor-pointer overflow-hidden rounded-[1rem] bg-ivory-warm sm:rounded-[1.35rem]"
+                            >
+                              <img
+                                src={saree.image}
+                                alt={saree.name}
+                                loading="lazy"
+                                className="aspect-[4/5] w-full object-cover object-top transition duration-500 group-hover:scale-105"
+                              />
+                              <span className="absolute left-2 top-2 rounded-full bg-espresso/90 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-ivory-pure sm:left-3 sm:top-3 sm:px-2.5 sm:text-[10px]">
+                                {saree.code}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  handleToggleWishlist(saree)
+                                }}
+                                aria-label={
+                                  wishlistIds.includes(saree.id)
+                                    ? `Remove ${saree.name} from wishlist`
+                                    : `Save ${saree.name} to wishlist`
+                                }
+                                className={`absolute bottom-2.5 left-2.5 z-10 flex h-9 w-9 items-center justify-center rounded-full shadow-lg transition hover:scale-110 ${
+                                  wishlistIds.includes(saree.id)
+                                    ? 'bg-rose-600 text-white ring-2 ring-white'
+                                    : 'bg-white text-rose-600 ring-1 ring-espresso/15 hover:bg-rose-50'
+                                }`}
+                              >
+                                <Heart
+                                  className={`h-4 w-4 ${
+                                    wishlistIds.includes(saree.id) ? 'fill-white text-white' : ''
+                                  }`}
+                                />
+                              </button>
+                            </div>
+                            <div className="flex flex-1 flex-col justify-between px-1 pb-1 pt-2.5 sm:px-2 sm:pb-2 sm:pt-3.5">
+                              <div>
+                                <p className="truncate text-[10px] font-bold uppercase tracking-wider text-zari-deep">
+                                  {saree.category || saree.collectionName}
+                                </p>
+                                <h3
+                                  onClick={() => setLightboxSaree(saree)}
+                                  className="mt-1 line-clamp-2 cursor-pointer font-display text-[15px] font-bold leading-snug text-espresso sm:text-xl"
+                                >
+                                  {saree.name}
+                                </h3>
+                              </div>
+                              <div className="mt-2.5 flex items-center justify-between border-t border-espresso/10 pt-2.5">
+                                <div className="flex items-baseline gap-1.5">
+                                  <span className="price-num text-base font-extrabold text-espresso sm:text-lg">
+                                    {formatINR(offer)}
+                                  </span>
+                                  <span className="price-num text-[10px] text-espresso-muted/60 line-through sm:text-xs">
+                                    {formatINR(mrp)}
+                                  </span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleAddToBag(saree)}
+                                  className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-silk text-ivory-pure hover:bg-emerald-deep"
+                                  aria-label={`Add ${saree.name} to bag`}
+                                >
+                                  <Plus className="h-4 w-4" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <CollectionCarousel
+                    collections={COLLECTIONS}
+                    sarees={liveSarees}
+                    onOpenCollection={openCollection}
+                  />
+
+                  {/* Recently Viewed Sarees strip */}
+                  {recentItems.length > 0 && (
+                    <div className="mt-12">
+                      <div className="mb-3 flex items-center gap-2">
+                        <Clock className="h-3.5 w-3.5 text-zari-deep" />
+                        <h3 className="text-[11px] font-bold uppercase tracking-[0.22em] text-espresso">
+                          Recently Viewed
+                        </h3>
+                      </div>
+                      <div
+                        ref={recentRailRef}
+                        className="flex cursor-grab gap-3 overflow-x-auto overscroll-contain pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                      >
+                        {recentItems.map((s) => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => setLightboxSaree(s)}
+                            className="group flex w-36 shrink-0 flex-col overflow-hidden rounded-2xl border border-espresso/10 bg-ivory-pure p-1.5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-zari/60 sm:w-40"
+                          >
+                            <img
+                              src={s.image}
+                              alt={s.name}
+                              className="aspect-[4/5] w-full rounded-xl object-cover object-top"
+                            />
+                            <p className="mt-1.5 truncate px-1 text-[10px] font-bold uppercase tracking-wider text-zari-deep">
+                              {s.code}
+                            </p>
+                            <p className="truncate px-1 font-display text-xs font-bold text-espresso">
+                              {s.name}
+                            </p>
+                            <p className="price-num px-1 pb-0.5 text-xs font-extrabold text-emerald-silk">
+                              {formatINR(getSareePrice(s))}
+                            </p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
 
               {comingSoonCategories.length > 0 && (
                 <div className="mt-12">
@@ -682,9 +934,21 @@ export default function App() {
           ) : (
             (() => {
               const col = activeCollectionMeta
-              const filteredItems = collectionSareesPool.filter(
-                (s) => activeFilter === 'All' || s.borderFamily === activeFilter
-              )
+              const filteredItems = collectionSareesPool
+                .filter((s) => activeFilter === 'All' || s.borderFamily === activeFilter)
+                .filter((s) => !inStockOnly || (s.stock ?? 0) > 0)
+                .filter((s) =>
+                  !trimmedSearch
+                    ? true
+                    : `${s.code} ${s.name} ${s.borderFamily || ''}`
+                        .toLowerCase()
+                        .includes(trimmedSearch)
+                )
+                .sort((a, b) => {
+                  if (sortBy === 'price-asc') return getSareePrice(a) - getSareePrice(b)
+                  if (sortBy === 'price-desc') return getSareePrice(b) - getSareePrice(a)
+                  return 0
+                })
               const colDiscount = Math.round(((col.mrp - col.offerPrice) / col.mrp) * 100)
 
               return (
@@ -751,9 +1015,57 @@ export default function App() {
                     </div>
                   </div>
 
+                  {/* Search + Sort + In Stock controls inside category */}
+                  <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+                    <div className="relative w-full sm:max-w-xs">
+                      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-espresso-muted" />
+                      <input
+                        type="search"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder={`Search in ${col.shortName}...`}
+                        className="w-full rounded-full border border-espresso/15 bg-ivory-pure py-2 pl-9 pr-8 text-xs text-espresso outline-none transition focus:border-emerald-silk"
+                      />
+                      {searchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setSearchQuery('')}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-espresso-muted hover:text-espresso"
+                          aria-label="Clear search"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setInStockOnly((v) => !v)}
+                        className={`rounded-full px-3.5 py-2 text-xs font-bold transition ${
+                          inStockOnly
+                            ? 'bg-emerald-silk text-ivory-pure shadow'
+                            : 'border border-espresso/15 bg-ivory-pure text-espresso-soft hover:border-zari'
+                        }`}
+                      >
+                        In Stock Only
+                      </button>
+                      <select
+                        value={sortBy}
+                        onChange={(e) => setSortBy(e.target.value)}
+                        aria-label="Sort sarees"
+                        className="rounded-full border border-espresso/15 bg-ivory-pure px-3.5 py-2 text-xs font-bold text-espresso outline-none focus:border-emerald-silk"
+                      >
+                        <option value="featured">Sort: Featured</option>
+                        <option value="price-asc">Price: Low to High</option>
+                        <option value="price-desc">Price: High to Low</option>
+                      </select>
+                    </div>
+                  </div>
+
                   {/* Border filter chips for this category */}
                   {availableBorderFilters.length > 1 && (
-                    <div className="mt-7 flex flex-wrap gap-2">
+                    <div className="mt-4 flex flex-wrap gap-2">
                       {availableBorderFilters.map((filter) => (
                         <button
                           key={filter}
@@ -996,6 +1308,8 @@ export default function App() {
         </div>
       </section>
 
+      <CustomerTrustSection />
+
       {/* ============================================
           SECTION 6: FOOTER
       ============================================= */}
@@ -1071,8 +1385,9 @@ export default function App() {
               </div>
             </div>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-ivory-sand/75">
-              Special new trending party wear Kubera Soft Silk Sarees with grand zari putta,
-              contrasting rich pallu &amp; contrast blouse — direct manufacturer price.
+              Direct manufacturer sarees across{' '}
+              {COLLECTIONS.map((c) => c.shortName).join(', ')} — grand zari weave, rich contrast
+              pallu &amp; blouse with pan-India delivery.
             </p>
           </div>
 
@@ -1132,7 +1447,7 @@ export default function App() {
               <li>
                 <a
                   href={buildWhatsAppUrl(
-                    `Hi ${STORE_CONFIG.brandName}! I'm interested in your Kubera Soft Silk Sarees collection.`
+                    `Hi ${STORE_CONFIG.brandName}! I'm interested in your saree collections (${COLLECTIONS.map((c) => c.shortName).join(', ')}).`
                   )}
                   target="_blank"
                   rel="noreferrer"
@@ -1149,7 +1464,7 @@ export default function App() {
             </ul>
             <a
               href={buildWhatsAppUrl(
-                `Hi ${STORE_CONFIG.brandName}! I'm interested in your Kubera Soft Silk Sarees collection.`
+                `Hi ${STORE_CONFIG.brandName}! I'm interested in your saree collections (${COLLECTIONS.map((c) => c.shortName).join(', ')}).`
               )}
               target="_blank"
               rel="noreferrer"
@@ -1265,17 +1580,21 @@ export default function App() {
         onAuthChange={setCustomer}
       />
 
-      <AdminDashboardModal
-        isOpen={adminOpen}
-        onClose={() => {
-          setAdminOpen(false)
-          if (window.location.hash === '#admin' || window.location.pathname === '/admin') {
-            window.history.replaceState(null, '', '/')
-          }
-        }}
-        stockMap={stockMap}
-        onStockChange={setStockMap}
-      />
+      {adminOpen && (
+        <Suspense fallback={null}>
+          <AdminDashboardModal
+            isOpen={adminOpen}
+            onClose={() => {
+              setAdminOpen(false)
+              if (window.location.hash === '#admin' || window.location.pathname === '/admin') {
+                window.history.replaceState(null, '', '/')
+              }
+            }}
+            stockMap={stockMap}
+            onStockChange={setStockMap}
+          />
+        </Suspense>
+      )}
 
       <WhatsAppChatbot onOpenTracking={() => setTrackingOpen(true)} />
 

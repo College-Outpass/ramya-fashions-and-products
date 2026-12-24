@@ -1,11 +1,22 @@
 import { useState, useEffect } from 'react'
-import { X, ShoppingBag, Plus, Heart, ChevronLeft, ChevronRight } from 'lucide-react'
+import {
+  X,
+  ShoppingBag,
+  Plus,
+  Heart,
+  ChevronLeft,
+  ChevronRight,
+  Share2,
+  MessageCircle,
+  Check,
+} from 'lucide-react'
 import {
   STORE_CONFIG,
   formatINR,
   getSareePrice,
   getSareeMrp,
   getCollectionById,
+  buildWhatsAppUrl,
 } from '../data/sarees'
 
 export default function LightboxModal({
@@ -26,9 +37,11 @@ export default function LightboxModal({
     : []
 
   const [viewIndex, setViewIndex] = useState(0)
+  const [copiedLink, setCopiedLink] = useState(false)
 
   useEffect(() => {
     setViewIndex(0)
+    setCopiedLink(false)
   }, [saree])
 
   useEffect(() => {
@@ -60,6 +73,35 @@ export default function LightboxModal({
   const savings = Math.max(0, mrpPrice - offerPrice)
   const collection = getCollectionById(saree.collectionId)
   const outOfStock = (saree.stock ?? 0) === 0
+
+  const shareUrl = `${window.location.origin}/?saree=${encodeURIComponent(saree.code)}`
+  const shareToFamilyUrl = `https://wa.me/?text=${encodeURIComponent(
+    `Look at this saree from ${STORE_CONFIG.brandName}!\n*${saree.name}* (${saree.code})\nCollection: ${collection.name}\nPrice: *${formatINR(offerPrice)}* (MRP ${formatINR(mrpPrice)})\n${shareUrl}`
+  )}`
+  const askStoreUrl = buildWhatsAppUrl(
+    `Hi ${STORE_CONFIG.brandName}! I have a question about *${saree.name}* (${saree.code}) from *${collection.name}* (${formatINR(offerPrice)}).\n${shareUrl}`
+  )
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      setCopiedLink(true)
+      setTimeout(() => setCopiedLink(false), 1800)
+    } catch {
+      // ignore
+    }
+  }
+
+  const specs = [
+    { label: 'Length', value: '5.5m Saree + 0.8m Contrast Blouse' },
+    { label: 'Finish', value: 'Gold Zari Woven · Rich Pallu' },
+    { label: 'Wash Care', value: 'Gentle Dry Clean Recommended' },
+    { label: 'Dispatch', value: '24–48 hrs · 5–7 Working Days' },
+    {
+      label: 'Shipping',
+      value: `₹${STORE_CONFIG.shippingFeeUpTo2} (1–2) · ₹${STORE_CONFIG.shippingFeeAbove2} (3+ sarees)`,
+    },
+  ]
 
   const ActionBar = ({ compact = false }) => (
     <div className={compact ? '' : 'mt-5 border-t border-espresso/10 pt-4'}>
@@ -226,34 +268,61 @@ export default function LightboxModal({
                 {collection.name}
               </p>
 
-              <div className="mt-3.5 flex items-center gap-3 rounded-2xl border border-espresso/10 bg-ivory-pure p-2.5 md:mt-4">
-                <div className="flex -space-x-2">
-                  <span
-                    className="h-6 w-6 rounded-full border-2 border-ivory-pure shadow"
-                    style={{ backgroundColor: saree.bodyColor }}
-                  />
-                  <span
-                    className="h-6 w-6 rounded-full border-2 border-ivory-pure shadow"
-                    style={{ backgroundColor: saree.borderColor }}
-                  />
-                </div>
-                <span className="text-xs font-medium text-espresso-soft">
-                  Body &amp; Contrast Zari Border ({saree.borderFamily})
-                </span>
-              </div>
-
               <p className="mt-3 text-sm leading-relaxed text-espresso-muted">
                 {saree.description}
               </p>
 
-              <ul className="mt-3.5 space-y-1.5 text-xs font-medium text-espresso-soft md:mt-4">
-                {collection.highlights.map((item) => (
-                  <li key={item} className="flex items-center gap-2">
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-zari" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
+              {/* Saree Specs Table */}
+              <div className="mt-4 overflow-hidden rounded-2xl border border-espresso/10 bg-ivory-pure">
+                <div className="border-b border-espresso/10 bg-ivory-warm/70 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-zari-deep">
+                  Saree Details &amp; Care
+                </div>
+                <dl className="divide-y divide-espresso/8 text-xs">
+                  {specs.map((row) => (
+                    <div key={row.label} className="flex items-start justify-between gap-3 px-3.5 py-2">
+                      <dt className="shrink-0 font-semibold text-espresso-muted">{row.label}</dt>
+                      <dd className="text-right font-semibold text-espresso">{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+
+              {/* Share & Ask on WhatsApp */}
+              <div className="mt-3.5 flex flex-wrap gap-2">
+                <a
+                  href={shareToFamilyUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-emerald-silk/30 bg-emerald-soft/70 px-3 py-2 text-[11px] font-bold text-emerald-silk transition hover:bg-emerald-silk hover:text-ivory-pure"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  Share on WhatsApp
+                </a>
+                <a
+                  href={askStoreUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-espresso/15 bg-ivory-pure px-3 py-2 text-[11px] font-bold text-espresso transition hover:border-zari hover:bg-ivory-warm"
+                >
+                  <MessageCircle className="h-3.5 w-3.5 text-emerald-silk" />
+                  Ask Store
+                </a>
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  className="inline-flex items-center justify-center gap-1 rounded-full border border-espresso/15 bg-ivory-pure px-3 py-2 text-[11px] font-bold text-espresso-soft transition hover:border-zari hover:text-espresso"
+                  title="Copy saree link"
+                >
+                  {copiedLink ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-silk" />
+                      Copied
+                    </>
+                  ) : (
+                    'Copy Link'
+                  )}
+                </button>
+              </div>
             </div>
 
             {/* Desktop-only action bar (mobile uses sticky bottom bar below) */}

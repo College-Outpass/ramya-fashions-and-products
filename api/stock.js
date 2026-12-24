@@ -32,6 +32,11 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
+      const adminSecret = process.env.ADMIN_SECRET
+      const reqAdminKey = req.headers?.['x-admin-key'] || ''
+      if (adminSecret && reqAdminKey !== adminSecret) {
+        return res.status(401).json({ error: 'Admin authorization required.' })
+      }
       const { code, stock, items } = req.body || {}
       // Support both bulk array upload ({ items: [{ code, stock }, ...] }) and single update
       const batch = Array.isArray(items)

@@ -1,9 +1,11 @@
-import { X, Heart, Trash2, ShoppingBag, Eye } from 'lucide-react'
+import { X, Heart, Trash2, ShoppingBag, Eye, Share2 } from 'lucide-react'
 import {
+  STORE_CONFIG,
   formatINR,
   getSareePrice,
   getSareeMrp,
   getSareeDiscountPercent,
+  buildWhatsAppUrl,
 } from '../data/sarees'
 
 export default function WishlistDrawer({
@@ -19,6 +21,16 @@ export default function WishlistDrawer({
   if (!isOpen) return null
 
   const inStockItems = items.filter((s) => (s.stock ?? 0) > 0)
+  const shareWishlistMessage = [
+    `Hi ${STORE_CONFIG.brandName}! Here is my saved Wishlist (${items.length} saree${items.length === 1 ? '' : 's'}):`,
+    '',
+    ...items.map(
+      (s, i) =>
+        `${i + 1}. *${s.name}* (${s.code}) — ${formatINR(getSareePrice(s))} (${s.category || s.collectionName})`
+    ),
+    '',
+    'Please share availability / bulk pricing details.',
+  ].join('\n')
 
   return (
     <div className="fixed inset-0 z-[70] flex justify-end">
@@ -174,6 +186,15 @@ export default function WishlistDrawer({
               <ShoppingBag className="h-4 w-4 text-zari-bright" />
               Add All ({inStockItems.length}) to Order Bag
             </button>
+            <a
+              href={buildWhatsAppUrl(shareWishlistMessage)}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-full border border-emerald-silk/35 bg-emerald-soft/60 px-6 py-2.5 text-xs font-bold text-emerald-silk transition hover:bg-emerald-silk hover:text-ivory-pure"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              Share Wishlist on WhatsApp
+            </a>
             <button
               type="button"
               onClick={onClear}

@@ -18,8 +18,15 @@ export default async function handler(req, res) {
   }
 
   try {
+    const adminSecret = process.env.ADMIN_SECRET
+    const reqAdminKey = req.headers?.['x-admin-key'] || ''
+    const hasAdminAccess = !adminSecret || reqAdminKey === adminSecret
+
     if (req.method === 'GET') {
       const { query = '', all } = req.query || {}
+      if (all && !hasAdminAccess) {
+        return res.status(401).json({ error: 'Admin authorization required.' })
+      }
       let url = `${supabaseUrl}/rest/v1/orders?select=*&order=created_at.desc&limit=50`
       if (!all && query) {
         const clean = String(query).trim()
@@ -46,6 +53,9 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'PATCH') {
+      if (!hasAdminAccess) {
+        return res.status(401).json({ error: 'Admin authorization required.' })
+      }
       const { order_ref, status, courier_name, tracking_id } = req.body || {}
       if (!order_ref) return res.status(400).json({ error: 'order_ref required' })
       const r = await fetch(
