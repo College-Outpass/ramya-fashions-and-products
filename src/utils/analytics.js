@@ -219,3 +219,13 @@ export function updateLocalOrder(orderRef, patch) {
     return []
   }
 }
+
+export function deleteLocalOrder(orderRef) {
+  try {
+    const next = readLocalOrders().filter((o) => o.order_ref !== orderRef)
+    localStorage.setItem(ORDERS_KEY, JSON.stringify(next))
+    return next
+  } catch {
+    return []
+  }
+}

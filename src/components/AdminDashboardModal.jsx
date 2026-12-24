@@ -38,6 +38,7 @@ import {
   clearLocalAnalytics,
   readLocalOrders,
   updateLocalOrder,
+  deleteLocalOrder,
   isOwnerIgnored,
   setOwnerIgnored,
 } from '../utils/analytics'
@@ -318,6 +319,36 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
       }
     }
     flashNotice(`Saved tracking for ${order.order_ref}${emailNote || '!'}`)
+  }
+
+  const handleDeleteOrder = async (order) => {
+    const ok = window.confirm(
+      `Delete order ${order.order_ref} (${order.customer_name}) permanently? Use this to remove test orders.`
+    )
+    if (!ok) return
+    try {
+      const res = await fetch(
+        `/api/orders?order_ref=${encodeURIComponent(order.order_ref)}`,
+        {
+          method: 'DELETE',
+          headers: adminHeaders(),
+        }
+      )
+      if (res.status === 401) {
+        flashNotice('Admin session expired — please sign in again.')
+        setAuthed(false)
+        return
+      }
+      if (!res.ok) {
+        flashNotice(`Could not delete ${order.order_ref} from cloud.`)
+        return
+      }
+    } catch {
+      // fallback to local removal if offline
+    }
+    deleteLocalOrder(order.order_ref)
+    setOrders((prev) => prev.filter((o) => o.order_ref !== order.order_ref))
+    flashNotice(`Deleted order ${order.order_ref}!`)
   }
 
   const handleSaveStock = async (code) => {
@@ -987,6 +1018,14 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
                               </a>
                             )
                           })()}
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteOrder(order)}
+                            className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-700 transition hover:bg-red-600 hover:text-white"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete Order
+                          </button>
                         </div>
                       </div>
                     ))

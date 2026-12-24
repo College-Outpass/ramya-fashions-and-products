@@ -91,6 +91,22 @@ export default async function handler(req, res) {
       return res.status(r.ok ? 200 : r.status).json({ configured: true, data })
     }
 
+    if (req.method === 'DELETE') {
+      if (!hasAdminAccess) {
+        return res.status(401).json({ error: 'Admin authorization required.' })
+      }
+      const orderRef = String(req.query?.order_ref || req.body?.order_ref || '').trim()
+      if (!orderRef) return res.status(400).json({ error: 'order_ref required' })
+      const r = await fetch(
+        `${supabaseUrl}/rest/v1/orders?order_ref=eq.${encodeURIComponent(orderRef)}`,
+        {
+          method: 'DELETE',
+          headers,
+        }
+      )
+      return res.status(r.ok ? 200 : r.status).json({ configured: true, deleted: r.ok })
+    }
+
     return res.status(405).json({ error: 'Method not allowed' })
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Orders API error' })
