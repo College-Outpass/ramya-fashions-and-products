@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/sync-sarees.mjs && vite",
-    "build": "node scripts/sync-sarees.mjs && vite build",
-    "sync-sarees": "node scripts/sync-sarees.mjs",
+    "build": "node scripts/sync-sarees.mjs && node scripts/generate-merchant-feed.mjs && vite build",
+    "sync-sarees": "node scripts/sync-sarees.mjs && node scripts/generate-merchant-feed.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
