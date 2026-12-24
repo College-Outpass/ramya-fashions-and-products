@@ -377,6 +377,8 @@ export default function App() {
         onOpenBag={() => setBagOpen(true)}
         onOpenWishlist={() => setWishlistOpen(true)}
         onOpenTracking={() => setTrackingOpen(true)}
+        onSelectCategory={openCollection}
+        onOpenCategories={openCategoriesView}
         customerName={customer?.name}
       />
 
