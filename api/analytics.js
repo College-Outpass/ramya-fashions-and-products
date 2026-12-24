@@ -51,9 +51,9 @@ export default async function handler(req, res) {
       const baseSession = String(body.session_id || 'guest|Guest|Direct|Unknown')
       const enrichedSession = `${baseSession}|${cityLabel}`.slice(0, 180)
 
-      await fetch(`${supabaseUrl}/rest/v1/analytics_events`, {
+      const r = await fetch(`${supabaseUrl}/rest/v1/analytics_events`, {
         method: 'POST',
-        headers,
+        headers: { ...headers, Prefer: 'return=minimal' },
         body: JSON.stringify({
           event_type: body.event_type,
           saree_code: body.saree_code || null,
@@ -61,6 +61,10 @@ export default async function handler(req, res) {
           session_id: enrichedSession,
         }),
       })
+      if (!r.ok) {
+        const errText = await r.text()
+        return res.status(r.status).json({ configured: true, ok: false, error: errText })
+      }
       return res.status(201).json({ configured: true, ok: true })
     }
 
@@ -70,6 +74,19 @@ export default async function handler(req, res) {
         { headers }
       )
       const rows = await r.json()
+      if (!r.ok || !Array.isArray(rows)) {
+        return res.status(r.ok ? 500 : r.status).json({
+          configured: true,
+          error: rows?.message || rows?.error || 'Failed to read analytics_events from Supabase',
+          code: rows?.code || null,
+          summary: null,
+          topSarees: [],
+          sources: [],
+          devices: [],
+          cities: [],
+          recentEvents: [],
+        })
+      }
 
       const summary = {
         pageViews: 0,

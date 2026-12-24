@@ -112,6 +112,9 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
           }
           if (Array.isArray(aData.recentEvents)) setCloudRecent(aData.recentEvents)
         }
+      } else {
+        const errData = await aRes.json().catch(() => ({}))
+        flashNotice(`Supabase error: ${errData.error || aRes.status}`)
       }
       if (sRes.ok) {
         const sData = await sRes.json()
