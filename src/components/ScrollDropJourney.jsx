@@ -101,7 +101,8 @@ export default function ScrollDropJourney() {
           variant="hero"
           src="/silk-lotus.jpg"
           waveSide="left"
-          veilOpacity={0.65}
+          veilOpacity={0}
+          borderOpacity={0.35}
         />
         <div
           className="pointer-events-none absolute inset-0"

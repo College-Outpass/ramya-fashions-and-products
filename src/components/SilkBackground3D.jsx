@@ -14,6 +14,7 @@ export default function SilkBackground3D({
   mirrorX = false,
   veilOpacity = 0,
   veilColor = '252, 248, 241',
+  borderOpacity = 1, // 1 = full border strength; 0.35 = soft 35% colored border while cream silk stays 100%
 }) {
   const containerRef = useRef(null)
   const fallbackImgRef = useRef(null)
@@ -62,6 +63,7 @@ export default function SilkBackground3D({
       uIsHero: { value: variant === 'hero' ? 1.0 : 0.0 },
       uWaveLeft: { value: waveSide === 'left' ? 1.0 : 0.0 },
       uMirrorX: { value: mirrorX ? 1.0 : 0.0 },
+      uBorderOpacity: { value: borderOpacity },
     }
 
     const vertexShader = /* glsl */ `
@@ -81,6 +83,7 @@ export default function SilkBackground3D({
       uniform float uIsHero;
       uniform float uWaveLeft;
       uniform float uMirrorX;
+      uniform float uBorderOpacity;
       varying vec2 vUv;
 
       vec2 coverUv(vec2 uv, float screenAspect, float imageAspect) {
@@ -119,6 +122,19 @@ export default function SilkBackground3D({
 
         vec2 finalUv = clamp(baseUv + ripple, 0.002, 0.998);
         vec4 color = texture2D(uTexture, finalUv);
+
+        // Soften ONLY the saturated colored embroidered border while keeping cream silk body at 100%
+        if (uBorderOpacity < 0.99 && uIsHero > 0.5) {
+          float maxC = max(color.r, max(color.g, color.b));
+          float minC = min(color.r, min(color.g, color.b));
+          float sat = maxC - minC;
+          float lum = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+          // Cream silk folds stay low-sat (< 0.16); pink/green/purple/teal borders are high-sat
+          float borderMask = smoothstep(0.14, 0.34, sat);
+          vec3 softNeutral = mix(vec3(lum * 1.03, lum * 0.98, lum * 0.92), vec3(0.97, 0.94, 0.89), 0.48);
+          vec3 softenedBorder = mix(softNeutral, color.rgb, uBorderOpacity);
+          color.rgb = mix(color.rgb, softenedBorder, borderMask);
+        }
 
         // Subtle warm sunlit crest sheen gliding across the silk waves
         float crest = smoothstep(0.2, 1.0, w1 * 0.5 + w2 * 0.35 + 0.15);
@@ -243,7 +259,7 @@ export default function SilkBackground3D({
         container.removeChild(renderer.domElement)
       }
     }
-  }, [src, variant, waveSide, mirrorX])
+  }, [src, variant, waveSide, mirrorX, borderOpacity])
 
   return (
     <div

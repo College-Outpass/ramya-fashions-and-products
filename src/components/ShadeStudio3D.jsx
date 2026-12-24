@@ -124,7 +124,8 @@ export default function ShadeStudio3D({
         variant="hero"
         src="/silk-plum.jpg"
         waveSide="left"
-        veilOpacity={0.65}
+        veilOpacity={0}
+        borderOpacity={0.35}
       />
       {/* Ambient shading glow unique to each collection */}
       <div
