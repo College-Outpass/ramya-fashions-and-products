@@ -22,7 +22,9 @@ import {
   MapPin,
   Users,
   Trash2,
+  TrendingUp,
 } from 'lucide-react'
+import AdminFinanceTab from './AdminFinanceTab'
 import { SAREE_SHADES, formatINR, getSareePrice } from '../data/sarees'
 import { COURIERS, ORDER_STATUSES, buildCustomerTrackingWhatsApp } from '../data/couriers'
 import {
@@ -418,6 +420,7 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
           <nav className="flex shrink-0 flex-wrap items-center gap-2 border-b border-espresso/10 bg-ivory-warm px-4 py-3 sm:px-8">
             {[
               { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+              { id: 'finance', label: 'Sales & P&L', icon: TrendingUp },
               { id: 'orders', label: `Orders (${orders.length})`, icon: Package },
               { id: 'stock', label: 'Stock & Excel Upload', icon: Layers },
             ].map((t) => {
@@ -673,6 +676,13 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
                 </div>
               )}
 
+              {tab === 'finance' && (
+                <AdminFinanceTab
+                  orders={orders}
+                  uniqueVisitors={uniqueVisitors || (analytics.pageViews > 0 ? 1 : 0)}
+                />
+              )}
+
               {tab === 'orders' && (
                 <div className="space-y-4">
                   {orders.length === 0 ? (
@@ -699,6 +709,7 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
                             </p>
                             <p className="text-xs font-semibold text-espresso-soft">
                               {order.customer_name} · {order.customer_phone}
+                              {order.customer_email ? ` · ${order.customer_email}` : ''}
                             </p>
                             <p className="text-xs text-espresso-muted">
                               {order.address}, {order.city}, {order.state} - {order.pincode}
