@@ -477,7 +477,7 @@ export default function App() {
           variant="hero"
           src="/silk-gold.jpg"
           waveSide="right"
-          veilOpacity={0.75}
+          veilOpacity={0.65}
         />
 
         <div className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-12 px-5 md:px-8 lg:grid-cols-[1.1fr_0.9fr]">
@@ -591,7 +591,7 @@ export default function App() {
           variant="hero"
           src="/silk-emerald.jpg"
           waveSide="right"
-          veilOpacity={0.75}
+          veilOpacity={0.65}
         />
         <div className="relative z-10 mx-auto max-w-6xl px-5 md:px-8">
           <div className="mx-auto max-w-2xl text-center">
@@ -726,7 +726,7 @@ export default function App() {
           src="/silk-teal.jpg"
           waveSide="left"
           mirrorX
-          veilOpacity={0.75}
+          veilOpacity={0.65}
         />
         <div className="relative z-10 mx-auto max-w-6xl px-5 md:px-8">
           {!activeCollectionMeta ? (
