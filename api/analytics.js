@@ -38,6 +38,16 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === 'POST') {
+      // Ignore automated link-preview crawlers, search bots & headless checks
+      const ua = String(req.headers['user-agent'] || '').toLowerCase()
+      const isBot =
+        /bot|crawler|spider|slurp|preview|headless|facebookexternalhit|facebot|whatsapp|twitterbot|linkedinbot|telegrambot|slackbot|discordbot|pinterest|googlebot|bingbot|vercel|lighthouse|uptime|monitor|pingdom|curl|wget|python-requests/i.test(
+          ua
+        )
+      if (isBot) {
+        return res.status(200).json({ configured: true, ignored: 'bot' })
+      }
+
       const body = req.body || {}
       // Automatically enrich with Vercel Geo City & Region (free headers on Vercel!)
       const rawCity = req.headers['x-vercel-ip-city']
