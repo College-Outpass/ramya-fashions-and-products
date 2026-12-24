@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { X, ShoppingBag, Plus, ChevronLeft, ChevronRight } from 'lucide-react'
+import { X, ShoppingBag, Plus, Heart, ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   STORE_CONFIG,
   formatINR,
@@ -8,7 +8,14 @@ import {
   getCollectionById,
 } from '../data/sarees'
 
-export default function LightboxModal({ saree, onClose, onAddToBag, onBuyNow }) {
+export default function LightboxModal({
+  saree,
+  isWishlisted = false,
+  onToggleWishlist,
+  onClose,
+  onAddToBag,
+  onBuyNow,
+}) {
   const views = saree
     ? [
         { label: 'Flat-Lay', src: saree.image },
@@ -179,6 +186,21 @@ export default function LightboxModal({ saree, onClose, onAddToBag, onBuyNow }) 
             </div>
 
             <div className="mt-3.5 flex flex-col gap-2 sm:flex-row">
+              {onToggleWishlist && (
+                <button
+                  type="button"
+                  onClick={() => onToggleWishlist(saree)}
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center self-center rounded-full border-2 transition sm:self-auto ${
+                    isWishlisted
+                      ? 'border-rose-500 bg-rose-50 text-rose-600'
+                      : 'border-espresso/20 bg-ivory text-espresso hover:border-rose-500 hover:text-rose-600'
+                  }`}
+                  aria-label={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+                  title={isWishlisted ? 'Saved in Wishlist' : 'Save to Wishlist'}
+                >
+                  <Heart className={`h-4 w-4 ${isWishlisted ? 'fill-rose-600' : ''}`} />
+                </button>
+              )}
               <button
                 onClick={() => {
                   onAddToBag(saree)

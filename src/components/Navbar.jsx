@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { ShoppingBag, Menu, X, User } from 'lucide-react'
+import { ShoppingBag, Heart, Menu, X, User } from 'lucide-react'
 import { STORE_CONFIG } from '../data/sarees'
 
 const NAV_LINKS = [
@@ -9,7 +9,14 @@ const NAV_LINKS = [
   { label: 'Craft', href: '#craft' },
 ]
 
-export default function Navbar({ bagCount, onOpenBag, onOpenTracking, customerName }) {
+export default function Navbar({
+  bagCount,
+  wishlistCount = 0,
+  onOpenBag,
+  onOpenWishlist,
+  onOpenTracking,
+  customerName,
+}) {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -89,6 +96,27 @@ export default function Navbar({ bagCount, onOpenBag, onOpenTracking, customerNa
             <span className="hidden sm:inline">
               {customerName && customerName !== 'Guest' ? customerName.split(' ')[0] : 'Account'}
             </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenWishlist}
+            className={`relative flex h-9 w-9 items-center justify-center rounded-full border transition hover:scale-[1.04] ${
+              scrolled
+                ? 'border-ivory/25 text-ivory-sand hover:border-rose-400 hover:text-rose-300'
+                : 'border-espresso/20 text-espresso hover:border-rose-500 hover:text-rose-600'
+            }`}
+            title="Saved Wishlist"
+            aria-label={`Saved Wishlist (${wishlistCount})`}
+          >
+            <Heart
+              className={`h-4 w-4 ${wishlistCount > 0 ? 'fill-rose-500 text-rose-500' : ''}`}
+            />
+            {wishlistCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9.5px] font-bold text-white shadow">
+                {wishlistCount}
+              </span>
+            )}
           </button>
 
           <button

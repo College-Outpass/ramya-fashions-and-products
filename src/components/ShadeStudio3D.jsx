@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import {
   Plus,
+  Heart,
   Sparkles,
   Eye,
   Rotate3d,
@@ -24,6 +25,8 @@ import {
 export default function ShadeStudio3D({
   sarees = SAREE_SHADES,
   selectedSaree,
+  wishlistIds = [],
+  onToggleWishlist,
   onSelectSaree,
   onAddToBag,
   onBuyNow,
@@ -67,6 +70,7 @@ export default function ShadeStudio3D({
   const activeOffer = getSareePrice(selectedSaree)
   const activeMrp = getSareeMrp(selectedSaree)
   const activeDiscount = getSareeDiscountPercent(selectedSaree)
+  const isSelectedWishlisted = wishlistIds.includes(selectedSaree.id)
 
   // Keep active shade visible inside the horizontal filmstrip
   useEffect(() => {
@@ -407,6 +411,21 @@ export default function ShadeStudio3D({
                 <Plus className="h-4 w-4" />
                 Add to Bag
               </button>
+              {onToggleWishlist && (
+                <button
+                  type="button"
+                  onClick={() => onToggleWishlist(selectedSaree)}
+                  aria-label={isSelectedWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+                  title={isSelectedWishlisted ? 'Saved in Wishlist' : 'Save for later'}
+                  className={`flex h-14 w-14 shrink-0 items-center justify-center self-center rounded-full border-2 transition sm:self-auto ${
+                    isSelectedWishlisted
+                      ? 'border-rose-500 bg-rose-50 text-rose-600 shadow-md'
+                      : 'border-espresso/20 bg-ivory-pure/80 text-espresso hover:border-rose-500 hover:text-rose-600'
+                  }`}
+                >
+                  <Heart className={`h-5 w-5 ${isSelectedWishlisted ? 'fill-rose-600' : ''}`} />
+                </button>
+              )}
             </div>
           </div>
         </div>

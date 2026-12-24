@@ -15,6 +15,7 @@ import {
   Mail,
   MapPin,
   Eye,
+  Heart,
 } from 'lucide-react'
 import SilkBackground3D from './components/SilkBackground3D'
 import Tilt3DCard from './components/Tilt3DCard'
@@ -26,6 +27,7 @@ import HeroSpotlightDeck from './components/HeroSpotlightDeck'
 import ScrollDropJourney from './components/ScrollDropJourney'
 import ShadeStudio3D from './components/ShadeStudio3D'
 import OrderBagDrawer from './components/OrderBagDrawer'
+import WishlistDrawer from './components/WishlistDrawer'
 import CheckoutModal from './components/CheckoutModal'
 import LightboxModal from './components/LightboxModal'
 import PolicyModal from './components/PolicyModal'
@@ -53,6 +55,15 @@ export default function App() {
   const [activeFilter, setActiveFilter] = useState('All')
   const [bagItems, setBagItems] = useState([])
   const [bagOpen, setBagOpen] = useState(false)
+  const [wishlistIds, setWishlistIds] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('rf_wishlist_v1') || '[]')
+      return Array.isArray(saved) ? saved : []
+    } catch {
+      return []
+    }
+  })
+  const [wishlistOpen, setWishlistOpen] = useState(false)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [trackingOpen, setTrackingOpen] = useState(false)
   const [customer, setCustomer] = useState(() => getActiveCustomer())
@@ -235,6 +246,50 @@ export default function App() {
 
   const bagCount = bagItems.reduce((sum, item) => sum + item.qty, 0)
 
+  // Persist wishlist favorites in localStorage so customers can return and order later
+  useEffect(() => {
+    try {
+      localStorage.setItem('rf_wishlist_v1', JSON.stringify(wishlistIds))
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [wishlistIds])
+
+  const wishlistItems = useMemo(
+    () =>
+      wishlistIds
+        .map((id) => liveSarees.find((s) => s.id === id))
+        .filter(Boolean),
+    [wishlistIds, liveSarees]
+  )
+
+  const handleToggleWishlist = (saree) => {
+    setWishlistIds((prev) => {
+      if (prev.includes(saree.id)) {
+        showToast(`Removed ${saree.name} from Wishlist`)
+        return prev.filter((id) => id !== saree.id)
+      }
+      showToast(`Saved ${saree.name} to Wishlist`)
+      return [saree.id, ...prev]
+    })
+  }
+
+  const handleRemoveWishlist = (id) => {
+    setWishlistIds((prev) => prev.filter((itemId) => itemId !== id))
+  }
+
+  const handleMoveWishlistToBag = (saree) => {
+    handleAddToBag(saree)
+    setWishlistIds((prev) => prev.filter((id) => id !== saree.id))
+  }
+
+  const handleMoveAllWishlistToBag = (items) => {
+    items.forEach((saree) => handleAddToBag(saree))
+    const movedIds = new Set(items.map((s) => s.id))
+    setWishlistIds((prev) => prev.filter((id) => !movedIds.has(id)))
+    setBagOpen(true)
+  }
+
   // Top 5 striking colors across both collections for the hero spotlight deck
   const spotlightSarees = useMemo(
     () =>
@@ -318,7 +373,9 @@ export default function App() {
       <ScrollProgressRail />
       <Navbar
         bagCount={bagCount}
+        wishlistCount={wishlistItems.length}
         onOpenBag={() => setBagOpen(true)}
+        onOpenWishlist={() => setWishlistOpen(true)}
         onOpenTracking={() => setTrackingOpen(true)}
         customerName={customer?.name}
       />
@@ -549,6 +606,8 @@ export default function App() {
       <ShadeStudio3D
         sarees={liveSarees}
         selectedSaree={liveSelectedSaree}
+        wishlistIds={wishlistIds}
+        onToggleWishlist={handleToggleWishlist}
         onSelectSaree={setSelectedSaree}
         onAddToBag={handleAddToBag}
         onBuyNow={(saree) => {
@@ -744,6 +803,34 @@ export default function App() {
                                 </span>
                               ) : null}
                             </div>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleToggleWishlist(saree)
+                              }}
+                              aria-label={
+                                wishlistIds.includes(saree.id)
+                                  ? `Remove ${saree.name} from wishlist`
+                                  : `Save ${saree.name} to wishlist`
+                              }
+                              title={
+                                wishlistIds.includes(saree.id)
+                                  ? 'Saved in Wishlist'
+                                  : 'Save for later'
+                              }
+                              className={`absolute bottom-2.5 left-2.5 flex h-8 w-8 items-center justify-center rounded-full shadow-md backdrop-blur-sm transition hover:scale-110 sm:bottom-3 sm:left-3 sm:h-9 sm:w-9 ${
+                                wishlistIds.includes(saree.id)
+                                  ? 'bg-rose-50 text-rose-600 ring-1 ring-rose-300'
+                                  : 'bg-ivory-pure/92 text-espresso-soft hover:text-rose-600'
+                              }`}
+                            >
+                              <Heart
+                                className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${
+                                  wishlistIds.includes(saree.id) ? 'fill-rose-600' : ''
+                                }`}
+                              />
+                            </button>
                             <div className="absolute bottom-3 right-3 hidden h-9 w-9 items-center justify-center rounded-full bg-ivory-pure/95 text-espresso opacity-0 shadow-md transition group-hover:opacity-100 sm:flex">
                               <Eye className="h-4 w-4" />
                             </div>
@@ -1140,8 +1227,21 @@ export default function App() {
         }}
       />
 
+      <WishlistDrawer
+        isOpen={wishlistOpen}
+        onClose={() => setWishlistOpen(false)}
+        items={wishlistItems}
+        onRemove={handleRemoveWishlist}
+        onClear={() => setWishlistIds([])}
+        onMoveToBag={handleMoveWishlistToBag}
+        onMoveAllToBag={handleMoveAllWishlistToBag}
+        onInspect={setLightboxSaree}
+      />
+
       <LightboxModal
         saree={lightboxSaree}
+        isWishlisted={lightboxSaree ? wishlistIds.includes(lightboxSaree.id) : false}
+        onToggleWishlist={handleToggleWishlist}
         onClose={() => setLightboxSaree(null)}
         onAddToBag={handleAddToBag}
         onBuyNow={(saree) => {
