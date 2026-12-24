@@ -101,13 +101,13 @@ export default function Navbar({
               RAMYA
             </span>
             <span
-              className={`mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[7.5px] font-semibold uppercase tracking-[0.12em] sm:text-[8.5px] sm:tracking-[0.22em] ${
+              className={`mt-0.5 hidden items-center gap-1.5 whitespace-nowrap text-[8.5px] font-semibold uppercase tracking-[0.22em] sm:flex ${
                 scrolled ? 'text-zari-bright/85' : 'text-zari-deep'
               }`}
             >
-              <span className="hidden h-px w-3 bg-current opacity-60 sm:inline-block" />
+              <span className="h-px w-3 bg-current opacity-60" />
               Fashions &amp; Products
-              <span className="hidden h-px w-3 bg-current opacity-60 sm:inline-block" />
+              <span className="h-px w-3 bg-current opacity-60" />
             </span>
           </div>
         </a>

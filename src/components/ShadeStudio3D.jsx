@@ -39,6 +39,7 @@ export default function ShadeStudio3D({
   const [isTransitioning, setIsTransitioning] = useState(false)
   const filmstripRef = useRef(null)
   const tabsRef = useRef(null)
+  const didMountRef = useRef(false)
   useHorizontalScroll(filmstripRef)
   useHorizontalScroll(tabsRef)
 
@@ -72,13 +73,19 @@ export default function ShadeStudio3D({
   const activeDiscount = getSareeDiscountPercent(selectedSaree)
   const isSelectedWishlisted = wishlistIds.includes(selectedSaree.id)
 
-  // Keep active shade visible inside the horizontal filmstrip
+  // Keep active shade visible inside the horizontal filmstrip WITHOUT scrolling the page
   useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true
+      return
+    }
     const strip = filmstripRef.current
     if (!strip) return
     const activeBtn = strip.querySelector(`[data-shade-id="${selectedSaree.id}"]`)
     if (activeBtn) {
-      activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+      const targetLeft =
+        activeBtn.offsetLeft - strip.clientWidth / 2 + activeBtn.offsetWidth / 2
+      strip.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' })
     }
   }, [selectedSaree.id, activeCollection])
 
