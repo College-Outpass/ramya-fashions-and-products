@@ -109,14 +109,14 @@ export default function HeroSpotlightDeck({ sarees, onSelectSaree }) {
 
                 {/* Top color dot + open icon */}
                 <div className="absolute inset-x-3 top-3 flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-espresso/88 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-ivory-pure backdrop-blur-sm">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-espresso/90 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-ivory-pure backdrop-blur-sm">
                     <span
                       className="h-2.5 w-2.5 rounded-full ring-1 ring-white/70"
                       style={{ backgroundColor: saree.bodyColor }}
                     />
                     {saree.name.split(' & ')[0]}
                   </span>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ivory-pure/92 text-espresso shadow backdrop-blur-sm transition group-hover:bg-emerald-silk group-hover:text-ivory-pure">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-espresso shadow backdrop-blur-sm transition group-hover:bg-emerald-silk group-hover:text-ivory-pure">
                     <ArrowUpRight className="h-4 w-4" />
                   </span>
                 </div>
@@ -135,7 +135,7 @@ export default function HeroSpotlightDeck({ sarees, onSelectSaree }) {
       </div>
 
       {/* Clean Slide Controls & Dots */}
-      <div className="relative z-40 mt-7 flex items-center gap-3 rounded-full border border-espresso/12 bg-ivory-pure/92 px-3 py-1.5 shadow-md backdrop-blur-sm">
+      <div className="relative z-40 mt-7 flex items-center gap-3 rounded-full border border-espresso/12 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-sm">
         <button
           type="button"
           onClick={() => goTo(prevIdx, -1)}

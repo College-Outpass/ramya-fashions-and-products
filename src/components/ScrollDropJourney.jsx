@@ -113,7 +113,7 @@ export default function ScrollDropJourney() {
             }}
           >
             <div
-              className={`max-w-sm rounded-3xl border border-zari/25 bg-ivory-pure/92 p-6 shadow-xl shadow-espresso/8 backdrop-blur-md transition-all duration-500 ${
+              className={`max-w-sm rounded-3xl border border-zari/25 bg-ivory-pure/95 p-6 shadow-xl shadow-espresso/8 backdrop-blur-md transition-all duration-500 ${
                 activeStage === 2 ? 'hidden' : ''
               }`}
             >
@@ -132,7 +132,7 @@ export default function ScrollDropJourney() {
           {/* Stage 3 centered desktop caption anchored safely near bottom */}
           {activeStage === 2 && (
             <div className="pointer-events-none absolute inset-x-0 bottom-8 z-30 hidden justify-center px-5 md:flex">
-              <div className="max-w-lg rounded-3xl border border-zari/30 bg-ivory-pure/94 px-7 py-5 text-center shadow-xl shadow-espresso/10 backdrop-blur-md">
+              <div className="max-w-lg rounded-3xl border border-zari/30 bg-ivory-pure/95 px-7 py-5 text-center shadow-xl shadow-espresso/10 backdrop-blur-md">
                 <span className="text-[11px] font-bold uppercase tracking-[0.24em] text-zari-deep">
                   {chapters[2].eyebrow}
                 </span>
@@ -147,7 +147,7 @@ export default function ScrollDropJourney() {
           )}
 
           {/* Mobile bottom copy — clear of sticky bottom bar */}
-          <div className="pointer-events-none absolute inset-x-4 bottom-24 z-30 rounded-2xl border border-zari/30 bg-ivory-pure/94 p-3.5 text-center shadow-xl backdrop-blur-md md:hidden">
+          <div className="pointer-events-none absolute inset-x-4 bottom-24 z-30 rounded-2xl border border-zari/30 bg-ivory-pure/95 p-3.5 text-center shadow-xl backdrop-blur-md md:hidden">
             <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-zari-deep">
               {chapters[activeStage].eyebrow}
             </span>

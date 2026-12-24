@@ -131,7 +131,7 @@ export default function CollectionCarousel({ collections, sarees, onOpenCollecti
       <div
         ref={railRef}
         onScroll={syncScrollState}
-        className="flex cursor-grab snap-x snap-mandatory gap-5 overflow-x-auto px-1 pb-5 pt-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-6"
+        className="flex cursor-grab snap-x snap-proximity gap-5 overflow-x-auto px-1 pb-5 pt-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-6"
       >
         {collections.map((col, idx) => {
           const colItems = sarees.filter((s) => s.collectionId === col.id)

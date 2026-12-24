@@ -2,8 +2,9 @@ import { useEffect, useRef } from 'react'
 
 /**
  * Adds smart desktop horizontal scrolling to any scrollable flex row:
- * - Mouse wheel scrolls left/right while hovering, and seamlessly releases
- *   back to normal vertical page scrolling at the start/end edges.
+ * - Mouse wheel scrolls left/right while hovering (temporarily pausing CSS
+ *   scroll-snap so wheel ticks never snap back to card 0), and seamlessly
+ *   releases back to normal vertical page scrolling at the start/end edges.
  * - Mouse click-and-drag glides smoothly without accidentally triggering
  *   card clicks (mobile touch swipe remains 100% native).
  */
@@ -14,6 +15,8 @@ export function useHorizontalScroll(externalRef) {
   useEffect(() => {
     const el = ref.current
     if (!el) return
+
+    let snapTimer = null
 
     const onWheel = (e) => {
       const maxScroll = el.scrollWidth - el.clientWidth
@@ -32,9 +35,19 @@ export function useHorizontalScroll(externalRef) {
       }
 
       e.preventDefault()
-      // Convert deltaMode line/page units safely to pixels
+      e.stopPropagation()
+
+      // Pause scroll-snap while wheeling so CSS snap-mandatory doesn't pull back to card 0
+      el.style.scrollSnapType = 'none'
+      el.style.scrollBehavior = 'auto'
+      clearTimeout(snapTimer)
+      snapTimer = setTimeout(() => {
+        el.style.scrollSnapType = ''
+        el.style.scrollBehavior = ''
+      }, 280)
+
       const unitScale = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? el.clientWidth * 0.8 : 1
-      el.scrollLeft += e.deltaY * unitScale * 1.15
+      el.scrollLeft += e.deltaY * unitScale * 1.4
     }
 
     let isDown = false
@@ -57,8 +70,8 @@ export function useHorizontalScroll(externalRef) {
       if (Math.abs(dx) > 6) {
         if (!moved) {
           moved = true
-          // Temporarily pause snap so dragging feels fluid
           el.style.scrollSnapType = 'none'
+          el.style.scrollBehavior = 'auto'
           el.style.userSelect = 'none'
         }
         el.scrollLeft = startScrollLeft - dx
@@ -70,6 +83,7 @@ export function useHorizontalScroll(externalRef) {
       isDown = false
       el.classList.remove('cursor-grabbing')
       el.style.scrollSnapType = ''
+      el.style.scrollBehavior = ''
       el.style.userSelect = ''
     }
 
@@ -89,6 +103,7 @@ export function useHorizontalScroll(externalRef) {
     el.addEventListener('click', onClickCapture, true)
 
     return () => {
+      clearTimeout(snapTimer)
       el.removeEventListener('wheel', onWheel)
       el.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('pointermove', onPointerMove)
@@ -96,6 +111,7 @@ export function useHorizontalScroll(externalRef) {
       window.removeEventListener('pointercancel', endDrag)
       el.removeEventListener('click', onClickCapture, true)
       el.style.scrollSnapType = ''
+      el.style.scrollBehavior = ''
       el.style.userSelect = ''
       el.classList.remove('cursor-grabbing')
     }

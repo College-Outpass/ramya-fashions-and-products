@@ -32,7 +32,7 @@ export default function Navbar({
         className={`flex w-full max-w-6xl items-center justify-between rounded-full border px-4 py-2.5 transition-all duration-300 md:px-6 ${
           scrolled
             ? 'border-zari/30 bg-espresso/95 text-ivory-pure shadow-2xl shadow-espresso/20 backdrop-blur-lg'
-            : 'border-espresso/12 bg-ivory-pure/88 text-espresso shadow-lg shadow-espresso/8 backdrop-blur-md'
+            : 'border-espresso/12 bg-ivory-pure/90 text-espresso shadow-lg shadow-espresso/8 backdrop-blur-md'
         }`}
       >
         <a href="#top" className="group flex min-w-0 items-center gap-2 sm:gap-3">

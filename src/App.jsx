@@ -790,7 +790,7 @@ export default function App() {
                               className="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-105"
                             />
                             <div className="absolute inset-x-2 top-2 flex items-center justify-between gap-1 sm:inset-x-3 sm:top-3">
-                              <span className="rounded-full bg-espresso/88 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-ivory-pure backdrop-blur-sm sm:px-2.5 sm:text-[10px]">
+                              <span className="rounded-full bg-espresso/90 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-ivory-pure backdrop-blur-sm sm:px-2.5 sm:text-[10px]">
                                 {saree.code}
                               </span>
                               {saree.badge ? (
@@ -819,15 +819,15 @@ export default function App() {
                                   ? 'Saved in Wishlist'
                                   : 'Save for later'
                               }
-                              className={`absolute bottom-2.5 left-2.5 flex h-8 w-8 items-center justify-center rounded-full shadow-md backdrop-blur-sm transition hover:scale-110 sm:bottom-3 sm:left-3 sm:h-9 sm:w-9 ${
+                              className={`absolute bottom-2.5 left-2.5 z-10 flex h-9 w-9 items-center justify-center rounded-full shadow-lg transition hover:scale-110 sm:bottom-3 sm:left-3 sm:h-10 sm:w-10 ${
                                 wishlistIds.includes(saree.id)
-                                  ? 'bg-rose-50 text-rose-600 ring-1 ring-rose-300'
-                                  : 'bg-ivory-pure/92 text-espresso-soft hover:text-rose-600'
+                                  ? 'bg-rose-600 text-white ring-2 ring-white'
+                                  : 'bg-white text-rose-600 ring-1 ring-espresso/15 hover:bg-rose-50'
                               }`}
                             >
                               <Heart
-                                className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${
-                                  wishlistIds.includes(saree.id) ? 'fill-rose-600' : ''
+                                className={`h-4 w-4 sm:h-[18px] sm:w-[18px] ${
+                                  wishlistIds.includes(saree.id) ? 'fill-white text-white' : ''
                                 }`}
                               />
                             </button>

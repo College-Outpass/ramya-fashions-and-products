@@ -140,7 +140,7 @@ export default function ShadeStudio3D({
         <div className="mt-8 flex justify-center">
           <div
             ref={tabsRef}
-            className="flex max-w-full cursor-grab snap-x snap-mandatory gap-2 overflow-x-auto rounded-full border border-espresso/12 bg-ivory-pure/85 p-1.5 shadow-sm backdrop-blur-sm [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex max-w-full cursor-grab snap-x snap-proximity gap-2 overflow-x-auto rounded-full border border-espresso/12 bg-ivory-pure/90 p-1.5 shadow-sm backdrop-blur-sm [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {COLLECTIONS.map((col, idx) => {
               const count = sarees.filter((s) => s.collectionId === col.id).length
@@ -207,7 +207,7 @@ export default function ShadeStudio3D({
                         stepShade(-1)
                       }}
                       aria-label="Previous shade"
-                      className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-ivory-pure/92 text-espresso shadow-md backdrop-blur-sm transition hover:bg-espresso hover:text-ivory-pure"
+                      className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-espresso shadow-md backdrop-blur-sm transition hover:bg-espresso hover:text-ivory-pure"
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>
@@ -218,7 +218,7 @@ export default function ShadeStudio3D({
                         stepShade(1)
                       }}
                       aria-label="Next shade"
-                      className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-ivory-pure/92 text-espresso shadow-md backdrop-blur-sm transition hover:bg-espresso hover:text-ivory-pure"
+                      className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-espresso shadow-md backdrop-blur-sm transition hover:bg-espresso hover:text-ivory-pure"
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
@@ -230,7 +230,7 @@ export default function ShadeStudio3D({
                   {String(collectionSarees.length).padStart(2, '0')}
                 </div>
 
-                <div className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full border border-zari/40 bg-ivory-pure/92 px-3 py-1.5 text-[11px] font-semibold text-espresso shadow backdrop-blur-sm">
+                <div className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full border border-zari/40 bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-espresso shadow backdrop-blur-sm">
                   <Eye className="h-3.5 w-3.5 text-zari-deep" />
                   Tap to Zoom
                 </div>
@@ -347,7 +347,7 @@ export default function ShadeStudio3D({
 
               <div
                 ref={filmstripRef}
-                className="flex cursor-grab snap-x snap-mandatory gap-2.5 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="flex cursor-grab snap-x snap-proximity gap-2.5 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 {collectionSarees.map((saree) => {
                   const isActive = saree.id === selectedSaree.id
