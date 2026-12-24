@@ -364,7 +364,8 @@ export default function ShadeStudio3D({
 
               <div
                 ref={filmstripRef}
-                className="flex cursor-grab snap-x snap-proximity gap-2.5 overflow-x-auto pb-2 md:overscroll-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                style={{ touchAction: 'pan-x pan-y', WebkitOverflowScrolling: 'touch' }}
+                className="flex cursor-grab gap-2.5 overflow-x-auto pb-2 md:snap-x md:snap-proximity md:overscroll-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 {collectionSarees.map((saree) => {
                   const isActive = saree.id === selectedSaree.id

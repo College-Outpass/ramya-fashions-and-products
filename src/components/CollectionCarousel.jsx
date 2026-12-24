@@ -97,8 +97,8 @@ export default function CollectionCarousel({ collections, sarees, onOpenCollecti
 
   return (
     <div className="relative mt-10">
-      {/* Arrow controls aligned cleanly right (desktop carousel only) */}
-      <div className="mb-3 hidden items-center justify-end gap-2 md:flex">
+      {/* Arrow controls aligned cleanly right */}
+      <div className="mb-3 flex items-center justify-end gap-2">
         <button
           type="button"
           onClick={() => scrollByCard(-1)}
@@ -119,11 +119,12 @@ export default function CollectionCarousel({ collections, sarees, onOpenCollecti
         </button>
       </div>
 
-      {/* Mobile: standard vertical list (smooth up/down scrolling). Desktop: single-row horizontal rail */}
+      {/* Single-row horizontal scrolling rail — free left/right & up/down swiping on mobile */}
       <div
         ref={railRef}
         onScroll={syncScrollState}
-        className="grid grid-cols-1 gap-5 pt-2 md:flex md:cursor-grab md:snap-x md:snap-proximity md:gap-6 md:overflow-x-auto md:overscroll-contain md:px-1 md:pb-5 md:[-ms-overflow-style:none] md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden"
+        style={{ touchAction: 'pan-x pan-y', WebkitOverflowScrolling: 'touch' }}
+        className="flex cursor-grab gap-4 overflow-x-auto px-1 pb-5 pt-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:snap-x md:snap-proximity md:gap-6 md:overscroll-contain"
       >
         {collections.map((col, idx) => {
           const colItems = sarees.filter((s) => s.collectionId === col.id)
@@ -138,7 +139,7 @@ export default function CollectionCarousel({ collections, sarees, onOpenCollecti
               key={col.id}
               type="button"
               onClick={() => onOpenCollection(col.id)}
-              className={`group flex w-full flex-col overflow-hidden rounded-[2rem] border p-3 text-left shadow-xl shadow-espresso/8 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-espresso/16 md:w-[21.5rem] md:shrink-0 md:snap-start md:p-3.5 lg:w-[22.75rem] ${theme.cardBg} ${theme.border}`}
+              className={`group flex w-[76vw] shrink-0 flex-col overflow-hidden rounded-[2rem] border p-3 text-left shadow-xl shadow-espresso/8 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-espresso/16 md:w-[21.5rem] md:snap-start md:p-3.5 lg:w-[22.75rem] ${theme.cardBg} ${theme.border}`}
             >
               <div className="relative overflow-hidden rounded-[1.5rem] bg-ivory-warm">
                 <img
@@ -227,8 +228,8 @@ export default function CollectionCarousel({ collections, sarees, onOpenCollecti
         })}
       </div>
 
-      {/* Subtle scroll progress track (desktop carousel only) */}
-      <div className="mx-auto mt-1 hidden max-w-xs items-center gap-2 md:flex">
+      {/* Subtle scroll progress track */}
+      <div className="mx-auto mt-1 flex max-w-xs items-center gap-2">
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-espresso/10">
           <div
             className="h-full rounded-full bg-gradient-to-r from-emerald-silk to-zari transition-all duration-200"

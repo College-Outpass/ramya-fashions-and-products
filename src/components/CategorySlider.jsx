@@ -30,7 +30,8 @@ export default function CategorySlider({ onComingSoon, onSelectCategory }) {
 
         <div
           ref={sliderRef}
-          className="flex cursor-grab gap-3 overflow-x-auto pb-2 snap-x snap-proximity md:overscroll-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-4"
+          style={{ touchAction: 'pan-x pan-y', WebkitOverflowScrolling: 'touch' }}
+          className="flex cursor-grab gap-3 overflow-x-auto pb-2 md:snap-x md:snap-proximity md:overscroll-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-4"
         >
           {CATEGORIES.map((cat) => {
             const isLive = cat.status === 'live'
