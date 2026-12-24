@@ -1,3 +1,11 @@
+import { AUTO_PRICE_BY_PREFIX } from './_autoPrices.js'
+
+const BASE_PRICE_BY_PREFIX = {
+  KBR: 950, // Kubera Soft Silk Sarees
+  KBF: 1050, // Kubera Silk Fancy Sarees
+  ...AUTO_PRICE_BY_PREFIX,
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' })
@@ -18,9 +26,10 @@ export default async function handler(req, res) {
     // Authoritative server-side offer prices by collection SKU prefix
     const getUnitPriceInr = (item) => {
       const code = String(item?.code || '').trim().toUpperCase()
-      if (code.startsWith('KBF-')) return 1050 // Kubera Silk Fancy Sarees
-      if (code.startsWith('KBR-')) return 950 // Kubera Soft Silk Sarees
-      return null
+      const prefix = code.split('-')[0]
+      return Object.prototype.hasOwnProperty.call(BASE_PRICE_BY_PREFIX, prefix)
+        ? BASE_PRICE_BY_PREFIX[prefix]
+        : null
     }
 
     let totalQty = 0

@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import { MessageCircle, X, PackageSearch, Send } from 'lucide-react'
-import { STORE_CONFIG, buildWhatsAppUrl } from '../data/sarees'
+import { STORE_CONFIG, COLLECTIONS, SAREE_SHADES, formatINR, buildWhatsAppUrl } from '../data/sarees'
+
+const PRICE_SUMMARY = COLLECTIONS.map(
+  (c) => `${c.shortName} (${formatINR(c.offerPrice)}, MRP ${formatINR(c.mrp)})`
+).join(', ')
 
 const QUICK_REPLIES = [
   {
     id: 'price',
     label: '💰 Price & Shipping',
-    reply:
-      'Kubera Soft Silk Sarees are ₹950 (MRP ₹1,500) and Kubera Silk Fancy Sarees are ₹1,050 (MRP ₹2,500) — direct manufacturer price! Shipping is flat ₹100 for 1–2 sarees and ₹150 for 3+ sarees across India.',
+    reply: `Our live collections: ${PRICE_SUMMARY} — direct manufacturer price! Shipping is flat ₹100 for 1–2 sarees and ₹150 for 3+ sarees across India.`,
   },
   {
     id: 'delivery',
@@ -29,8 +32,7 @@ const QUICK_REPLIES = [
   {
     id: 'bulk',
     label: '👗 Bulk / Wedding Orders',
-    reply:
-      'Yes! We welcome wedding, temple & group bulk orders across all 26 shades (Soft Silk & Fancy Silk). Tap below to chat with our team on WhatsApp for bulk pricing.',
+    reply: `Yes! We welcome wedding, temple & group bulk orders across all ${SAREE_SHADES.length} shades (${COLLECTIONS.length} live collections). Tap below to chat with our team on WhatsApp for bulk pricing.`,
   },
 ]
 

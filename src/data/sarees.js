@@ -1,3 +1,5 @@
+import autoData from './autoCollections.generated.json'
+
 export const STORE_CONFIG = {
   brandName: 'Ramya Fashions and Products',
   shortName: 'Ramya',
@@ -26,7 +28,7 @@ export const STORE_CONFIG = {
 const SOFT_SILK_DIR = '/sarees/Kubera Silk Soft Sarees'
 const FANCY_SILK_DIR = '/sarees/Kubera Silk Fancy Sarees'
 
-export const COLLECTIONS = [
+export const CURATED_COLLECTIONS = [
   {
     id: 'kubera-soft',
     name: 'Kubera Soft Silk Sarees',
@@ -57,6 +59,11 @@ export const COLLECTIONS = [
       'Includes matching contrast blouse piece',
     ],
   },
+]
+
+export const COLLECTIONS = [
+  ...CURATED_COLLECTIONS,
+  ...(Array.isArray(autoData?.collections) ? autoData.collections : []),
 ]
 
 const SOFT_META = {
@@ -445,8 +452,24 @@ export const FANCY_SILK_SHADES = [
   },
 ]
 
+// Auto-discovered sarees from any extra folders placed inside public/sarees/
+export const AUTO_SAREE_SHADES = Array.isArray(autoData?.shades) ? autoData.shades : []
+
 // All live sarees across every active collection
-export const SAREE_SHADES = [...SOFT_SILK_SHADES, ...FANCY_SILK_SHADES]
+export const SAREE_SHADES = [...SOFT_SILK_SHADES, ...FANCY_SILK_SHADES, ...AUTO_SAREE_SHADES]
+
+const AUTO_LIVE_CATEGORIES = (Array.isArray(autoData?.collections) ? autoData.collections : []).map(
+  (col) => ({
+    id: col.id,
+    collectionId: col.id,
+    name: col.shortName || col.name,
+    subtitle: `${col.count} Shades · ₹${col.offerPrice.toLocaleString('en-IN')}`,
+    image: col.coverImage,
+    status: 'live',
+    target: '#collection',
+    badge: 'New · Live',
+  })
+)
 
 export const CATEGORIES = [
   {
@@ -467,8 +490,9 @@ export const CATEGORIES = [
     image: `${FANCY_SILK_DIR}/1.jpeg`,
     status: 'live',
     target: '#collection',
-    badge: 'New · Live',
+    badge: 'Live Now',
   },
+  ...AUTO_LIVE_CATEGORIES,
   {
     id: 'kanchipuram',
     name: 'Kanchipuram Silk',

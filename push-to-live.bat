@@ -1,9 +1,10 @@
 @echo off
-title Ramya Fashions - Push to Live Website
+setlocal EnableDelayedExpansion
+title Ramya Fashions - Auto Push to Live Website
 cd /d "%~dp0"
 
 echo ========================================================
-echo   Ramya Fashions ^& Products - Push Updates to Live Site
+echo   Ramya Fashions ^& Products - Auto Push to Live Site
 echo ========================================================
 echo.
 
@@ -15,7 +16,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-where npm >nul 2>nul
+where node >nul 2>nul
 if errorlevel 1 (
     echo [ERROR] Node.js / npm is not installed on this PC.
     echo Download from: https://nodejs.org
@@ -23,15 +24,35 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo Checking changed files...
-git status -s
-echo.
+REM Auto-set Git author identity on this PC if missing
+for /f "delims=" %%i in ('git config user.name 2^>nul') do set GIT_NAME=%%i
+if "!GIT_NAME!"=="" (
+    echo Setting Git user.name to Ramya Fashions...
+    git config user.name "Ramya Fashions"
+)
 
-set /p MSG="Enter update message (press Enter for default): "
-if "%MSG%"=="" set MSG=Update Ramya Fashions website
+for /f "delims=" %%i in ('git config user.email 2^>nul') do set GIT_EMAIL=%%i
+if "!GIT_EMAIL!"=="" (
+    echo Setting Git user.email to ramyafashionsboutique@gmail.com...
+    git config user.email "ramyafashionsboutique@gmail.com"
+)
+
+REM Auto-generate timestamp commit message (no prompt needed)
+for /f "delims=" %%t in ('powershell -NoProfile -Command "Get-Date -Format 'yyyy-MM-dd HH:mm'"') do set STAMP=%%t
+if "!STAMP!"=="" set STAMP=auto-update
+set MSG=Auto update Ramya Fashions website (!STAMP!)
+
+echo [1/4] Syncing saree folders ^& Details.txt...
+node scripts\sync-sarees.mjs
+if errorlevel 1 (
+    echo.
+    echo [ERROR] Saree sync failed!
+    pause
+    exit /b 1
+)
 
 echo.
-echo [1/3] Running production build check...
+echo [2/4] Running production build check...
 call npm run build
 if errorlevel 1 (
     echo.
@@ -41,18 +62,23 @@ if errorlevel 1 (
 )
 
 echo.
-echo [2/3] Committing changes...
+echo [3/4] Committing changes...
 git add .
-git commit -m "%MSG%"
+git diff --cached --quiet
 if errorlevel 1 (
-    echo.
-    echo [ERROR] Commit failed! Make sure there are changes to commit and Git user.name / user.email are configured.
-    pause
-    exit /b 1
+    git commit -m "!MSG!"
+    if errorlevel 1 (
+        echo.
+        echo [ERROR] Commit failed! Check the message above.
+        pause
+        exit /b 1
+    )
+) else (
+    echo No new file changes to commit. Checking if local commits need pushing...
 )
 
 echo.
-echo [3/3] Pushing to GitHub (Vercel will auto-deploy in ~20 seconds)...
+echo [4/4] Pushing to GitHub (Vercel will auto-deploy in ~20 seconds)...
 git push origin main
 if errorlevel 1 (
     echo.
@@ -66,5 +92,6 @@ echo.
 echo ========================================================
 echo   SUCCESS! Live site updating at:
 echo   https://www.ramyafashionsandproducts.in
+echo   Hard refresh (Ctrl+Shift+R) after ~20 seconds.
 echo ========================================================
 pause

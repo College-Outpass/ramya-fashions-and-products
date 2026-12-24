@@ -281,8 +281,7 @@ export default function App() {
   )
 
   const marqueeItems = [
-    'KUBERA SOFT SILK · ₹950',
-    'KUBERA SILK FANCY · ₹1,050',
+    ...COLLECTIONS.map((c) => `${c.shortName.toUpperCase()} · ${formatINR(c.offerPrice)}`),
     'GRAND ZARI PUTTA',
     'GOLD ZARI 110 CHARISMA',
     'RICH CONTRAST PALLU',
@@ -304,12 +303,12 @@ export default function App() {
     {
       icon: Award,
       title: 'Direct Manufacturer Price',
-      desc: 'Skip retail markups — Kubera Soft Silk at ₹950 (MRP ₹1,500) and Kubera Silk Fancy at ₹1,050 (MRP ₹2,500).',
+      desc: `Skip retail markups — ${COLLECTIONS.map((c) => `${c.shortName} at ${formatINR(c.offerPrice)}`).join(', ')}.`,
     },
     {
       icon: Users,
       title: 'Uniform & Group Ready',
-      desc: `Curated in ${SAREE_SHADES.length} shades across 2 live collections — ideal for weddings, festivals, and matching group events.`,
+      desc: `Curated in ${SAREE_SHADES.length} shades across ${COLLECTIONS.length} live collections — ideal for weddings, festivals, and matching group events.`,
     },
   ]
 
@@ -579,7 +578,11 @@ export default function App() {
                 </p>
               </div>
 
-              <div className="mt-12 grid gap-6 md:grid-cols-2 md:gap-8">
+              <div
+                className={`mt-12 grid gap-6 md:grid-cols-2 md:gap-8 ${
+                  COLLECTIONS.length >= 3 ? 'lg:grid-cols-3' : ''
+                }`}
+              >
                 {COLLECTIONS.map((col, idx) => {
                   const colItems = liveSarees.filter((s) => s.collectionId === col.id)
                   const coverImage = colItems[0]?.image
@@ -601,7 +604,7 @@ export default function App() {
                         />
                         <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
                           <span className="rounded-full bg-emerald-silk px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-ivory-pure shadow">
-                            {idx === 1 ? 'New · Live Now' : 'Live Now'}
+                            {idx === COLLECTIONS.length - 1 ? 'New · Live Now' : 'Live Now'}
                           </span>
                           <span className="zari-shimmer rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-espresso-deep shadow">
                             {colDiscount}% Off
@@ -771,21 +774,23 @@ export default function App() {
                   </div>
 
                   {/* Border filter chips for this category */}
-                  <div className="mt-7 flex flex-wrap gap-2">
-                    {availableBorderFilters.map((filter) => (
-                      <button
-                        key={filter}
-                        onClick={() => setActiveFilter(filter)}
-                        className={`rounded-full px-4 py-2 text-xs font-bold transition ${
-                          activeFilter === filter
-                            ? 'bg-espresso text-ivory-pure shadow-md'
-                            : 'border border-espresso/12 bg-ivory-pure text-espresso-soft hover:border-zari hover:text-espresso'
-                        }`}
-                      >
-                        {filter}
-                      </button>
-                    ))}
-                  </div>
+                  {availableBorderFilters.length > 1 && (
+                    <div className="mt-7 flex flex-wrap gap-2">
+                      {availableBorderFilters.map((filter) => (
+                        <button
+                          key={filter}
+                          onClick={() => setActiveFilter(filter)}
+                          className={`rounded-full px-4 py-2 text-xs font-bold transition ${
+                            activeFilter === filter
+                              ? 'bg-espresso text-ivory-pure shadow-md'
+                              : 'border border-espresso/12 bg-ivory-pure text-espresso-soft hover:border-zari hover:text-espresso'
+                          }`}
+                        >
+                          {filter}
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Sarees grid inside selected category */}
                   <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">

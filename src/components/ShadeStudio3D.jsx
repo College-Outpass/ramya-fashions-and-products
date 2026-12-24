@@ -265,7 +265,7 @@ export default function ShadeStudio3D({
                           isActive ? 'text-emerald-silk' : 'text-espresso-soft'
                         }`}
                       >
-                        {saree.code.replace(/^KBR-|^KBF-/, '#')}
+                        {saree.code.includes('-') ? `#${saree.code.split('-').pop()}` : saree.code}
                       </span>
                     </button>
                   )
