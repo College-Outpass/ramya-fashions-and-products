@@ -236,8 +236,9 @@ export default function PolicyModal({ activeTab, onChangeTab, onClose }) {
               <h3 className="font-display text-lg font-bold text-espresso">Privacy Policy</h3>
               <p>
                 <strong>{STORE_CONFIG.brandName}</strong> respects your privacy. Information
-                collected during checkout — including your name, mobile number, delivery address,
-                city, state, and pincode — is used <strong>strictly to process, ship, and</strong>{' '}
+                collected during checkout — including your name, mobile number, email address,
+                delivery address, city, state, and pincode — is used{' '}
+                <strong>strictly to process, ship, email order receipts/tracking updates, and</strong>{' '}
                 provide support for your orders.
               </p>
               <p>
@@ -246,8 +247,9 @@ export default function PolicyModal({ activeTab, onChangeTab, onClose }) {
                 details, CVV, or banking passwords on our servers.
               </p>
               <p>
-                We never sell, rent, or trade your personal information with third-party marketers.
-                For any privacy queries, contact us at{' '}
+                We use Google Tag / Google Ads measurement to understand site performance and
+                measure completed orders from our ads. We never sell, rent, or trade your personal
+                information with third-party marketers. For any privacy queries, contact us at{' '}
                 <a
                   href={`mailto:${STORE_CONFIG.email}`}
                   className="font-semibold text-emerald-silk underline"
@@ -268,9 +270,11 @@ export default function PolicyModal({ activeTab, onChangeTab, onClose }) {
                 <li className="flex items-start gap-2">
                   <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-zari" />
                   <span>
-                    All prices are listed in Indian Rupees (INR) and exclusive of flat shipping
-                    charges (<span className="price-num">₹100</span> for 1–2 sarees,{' '}
-                    <span className="price-num">₹150</span> for 3+ sarees).
+                    All saree prices are listed in Indian Rupees (INR),{' '}
+                    <strong>inclusive of 5% GST (HSN: {STORE_CONFIG.hsnCode})</strong>, and
+                    exclusive of flat shipping charges (<span className="price-num">₹100</span> for
+                    1–2 sarees, <span className="price-num">₹150</span> for 3+ sarees). GSTIN:{' '}
+                    <span className="price-num font-semibold">{STORE_CONFIG.gstin}</span>.
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
