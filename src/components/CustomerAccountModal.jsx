@@ -86,38 +86,75 @@ export default function CustomerAccountModal({ isOpen, onClose, initialTab = 'or
           pincode: '',
         }
       )
-      loadOrdersFor(active.phone || active.email)
+      const lookups = []
+      if (active.lastQuery) lookups.push(active.lastQuery)
+      if (active.phone && /^\d{10}$/.test(String(active.phone).replace(/\D/g, ''))) {
+        lookups.push(String(active.phone).replace(/\D/g, '').slice(-10))
+      }
+      if (active.email && active.email !== 'guest@ramya' && active.email.includes('@')) {
+        lookups.push(active.email.trim().toLowerCase())
+      }
+      loadOrdersForMultiple(lookups)
     }
   }, [isOpen, initialTab])
 
-  const loadOrdersFor = async (query) => {
-    if (!query) return
+  const loadOrdersForMultiple = async (queries = []) => {
+    const unique = Array.from(new Set(queries.map((q) => String(q || '').trim()).filter(Boolean)))
+    if (unique.length === 0) {
+      setOrders([])
+      return
+    }
     setLoadingOrders(true)
-    const clean = String(query).trim()
-    const digits = clean.replace(/\D/g, '').slice(-10)
+    setError('')
+    const localAll = readLocalOrders()
+    const map = new Map()
 
-    let found = readLocalOrders().filter(
-      (o) =>
-        (digits.length === 10 && String(o.customer_phone || '').replace(/\D/g, '').endsWith(digits)) ||
-        String(o.order_ref || '').toLowerCase() === clean.toLowerCase()
+    // Always include matching local orders from this browser
+    unique.forEach((clean) => {
+      const isRef = /^RF-/i.test(clean)
+      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)
+      const digits = clean.replace(/\D/g, '').slice(-10)
+      localAll.forEach((o) => {
+        const matchRef = isRef && String(o.order_ref || '').toLowerCase() === clean.toLowerCase()
+        const matchEmail =
+          isEmail && String(o.customer_email || '').trim().toLowerCase() === clean.toLowerCase()
+        const matchPhone =
+          !isRef &&
+          !isEmail &&
+          digits.length === 10 &&
+          String(o.customer_phone || '').replace(/\D/g, '').endsWith(digits)
+        if (matchRef || matchEmail || matchPhone) {
+          map.set(o.order_ref, o)
+        }
+      })
+    })
+
+    // Query Supabase cloud via /api/orders for each identifier (Order ID / Phone / Email)
+    await Promise.all(
+      unique.map(async (clean) => {
+        try {
+          const res = await fetch(`/api/orders?query=${encodeURIComponent(clean)}`)
+          if (res.ok) {
+            const data = await res.json()
+            if (Array.isArray(data.orders)) {
+              data.orders.forEach((o) => map.set(o.order_ref, o))
+            }
+          }
+        } catch {
+          // stay gracefully on local orders
+        }
+      })
     )
 
-    try {
-      const res = await fetch(`/api/orders?query=${encodeURIComponent(clean)}`)
-      if (res.ok) {
-        const data = await res.json()
-        if (Array.isArray(data.orders) && data.orders.length > 0) {
-          const map = new Map()
-          ;[...data.orders, ...found].forEach((o) => map.set(o.order_ref, o))
-          found = Array.from(map.values())
-        }
-      }
-    } catch {
-      // stay gracefully on local orders
-    }
-
-    setOrders(found)
+    const merged = Array.from(map.values()).sort(
+      (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+    )
+    setOrders(merged)
     setLoadingOrders(false)
+  }
+
+  const loadOrdersFor = async (query) => {
+    await loadOrdersForMultiple([query])
   }
 
   if (!isOpen) return null
@@ -168,7 +205,7 @@ export default function CustomerAccountModal({ isOpen, onClose, initialTab = 'or
       saveUsers(users)
       persistActiveUser(newUser)
       setAddressForm(newUser.savedAddress)
-      loadOrdersFor(phone)
+      loadOrdersForMultiple([phone, email])
       setNotice('Account created! Save your delivery address for faster checkout.')
       setTab('address')
       return
@@ -190,7 +227,7 @@ export default function CustomerAccountModal({ isOpen, onClose, initialTab = 'or
         pincode: '',
       }
     )
-    loadOrdersFor(existing.phone || existing.email)
+    loadOrdersForMultiple([existing.phone, existing.email])
   }
 
   const handleGoogleSignIn = async () => {
@@ -259,6 +296,34 @@ export default function CustomerAccountModal({ isOpen, onClose, initialTab = 'or
     }
   }
 
+  const handleGuestTrack = (e) => {
+    e?.preventDefault()
+    const q = guestQuery.trim()
+    if (!q) {
+      setError('Enter your Order ID (e.g. RF-...), 10-digit mobile number, or checkout email.')
+      return
+    }
+    const isRef = /^RF-/i.test(q)
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(q)
+    const digits = !isRef && !isEmail ? q.replace(/\D/g, '').slice(-10) : ''
+    if (!isRef && !isEmail && digits.length !== 10) {
+      setError('Enter a valid Order ID (RF-...), 10-digit mobile number, or email address.')
+      return
+    }
+    setError('')
+    const normalized = isRef ? q.toUpperCase() : isEmail ? q.toLowerCase() : digits
+    loadOrdersFor(normalized)
+    if (!user) {
+      persistActiveUser({
+        name: 'Guest',
+        email: isEmail ? normalized : 'guest@ramya',
+        phone: digits,
+        lastQuery: normalized,
+      })
+    }
+    setTab('orders')
+  }
+
   return (
     <div className="fixed inset-0 z-[95] flex items-center justify-center p-3 sm:p-5">
       <div className="absolute inset-0 bg-espresso-deep/75 backdrop-blur-md" onClick={onClose} />
@@ -312,6 +377,41 @@ export default function CustomerAccountModal({ isOpen, onClose, initialTab = 'or
 
           {!user ? (
             <div className="mx-auto max-w-md space-y-4">
+              {/* Guest Order Tracking FIRST — No Login Required! */}
+              <form
+                onSubmit={handleGuestTrack}
+                className="rounded-2xl border-2 border-emerald-silk/35 bg-emerald-soft/60 p-4 shadow-sm"
+              >
+                <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-silk">
+                  Track Order Without Login
+                </p>
+                <p className="mt-0.5 text-[11px] text-espresso-muted">
+                  Enter your <strong>Order ID (RF-...)</strong>, <strong>10-digit phone</strong>, or{' '}
+                  <strong>checkout email</strong> — no account needed!
+                </p>
+                <div className="mt-2.5 flex gap-2">
+                  <input
+                    type="text"
+                    value={guestQuery}
+                    onChange={(e) => setGuestQuery(e.target.value)}
+                    placeholder="RF-..., phone, or email"
+                    className="price-num flex-1 rounded-full border border-espresso/20 bg-white px-3.5 py-2 text-xs outline-none focus:border-emerald-silk"
+                  />
+                  <button
+                    type="submit"
+                    className="shrink-0 rounded-full bg-emerald-silk px-5 py-2 text-xs font-bold text-ivory-pure shadow transition hover:bg-emerald-deep"
+                  >
+                    Track
+                  </button>
+                </div>
+              </form>
+
+              <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-widest text-espresso-muted/70">
+                <span className="h-px flex-1 bg-espresso/10" />
+                or sign in for saved address
+                <span className="h-px flex-1 bg-espresso/10" />
+              </div>
+
               {/* Toggle Login / Sign Up */}
               <div className="grid grid-cols-2 rounded-full border border-espresso/12 bg-ivory-pure p-1">
                 <button
@@ -424,38 +524,6 @@ export default function CustomerAccountModal({ isOpen, onClose, initialTab = 'or
                   {mode === 'login' ? 'Sign In' : 'Create My Account'}
                 </button>
               </form>
-
-              {/* Quick Guest Order Lookup */}
-              <div className="rounded-2xl border border-zari/30 bg-ivory-warm/70 p-3.5">
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-zari-deep">
-                  Quick Track Without Login
-                </p>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={guestQuery}
-                    onChange={(e) => setGuestQuery(e.target.value)}
-                    placeholder="Order ID or 10-digit phone"
-                    className="price-num flex-1 rounded-full border border-espresso/15 bg-ivory-pure px-3.5 py-1.5 text-xs outline-none focus:border-emerald-silk"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!guestQuery.trim()) return
-                      loadOrdersFor(guestQuery)
-                      persistActiveUser({
-                        name: 'Guest',
-                        email: 'guest@ramya',
-                        phone: guestQuery.replace(/\D/g, '').slice(-10),
-                      })
-                      setTab('orders')
-                    }}
-                    className="rounded-full bg-espresso px-4 py-1.5 text-xs font-bold text-ivory-pure"
-                  >
-                    Track
-                  </button>
-                </div>
-              </div>
             </div>
           ) : (
             <div className="space-y-4">
@@ -487,6 +555,26 @@ export default function CustomerAccountModal({ isOpen, onClose, initialTab = 'or
 
               {tab === 'orders' && (
                 <>
+                  {/* Always-visible lookup bar inside My Orders so any customer can search by ID, Phone or Email */}
+                  <form
+                    onSubmit={handleGuestTrack}
+                    className="flex flex-wrap gap-2 rounded-2xl border border-zari/25 bg-ivory-warm/70 p-3"
+                  >
+                    <input
+                      type="text"
+                      value={guestQuery}
+                      onChange={(e) => setGuestQuery(e.target.value)}
+                      placeholder="Find order by ID (RF-...), 10-digit phone, or email"
+                      className="price-num min-w-[200px] flex-1 rounded-full border border-espresso/15 bg-white px-3.5 py-1.5 text-xs outline-none focus:border-emerald-silk"
+                    />
+                    <button
+                      type="submit"
+                      className="rounded-full bg-espresso px-4 py-1.5 text-xs font-bold text-ivory-pure hover:bg-emerald-silk"
+                    >
+                      Search Order
+                    </button>
+                  </form>
+
                   {loadingOrders ? (
                     <p className="py-10 text-center text-sm text-espresso-muted">
                       Loading your orders...
@@ -520,7 +608,35 @@ export default function CustomerAccountModal({ isOpen, onClose, initialTab = 'or
                           ORDER_STATUSES.indexOf(order.status || 'Confirmed')
                         )
                         const courier = getCourierByName(order.courier_name)
-                        return (
+                        const handleGuestTrack = (e) => {
+    e?.preventDefault()
+    const q = guestQuery.trim()
+    if (!q) {
+      setError('Enter your Order ID (e.g. RF-...), 10-digit mobile number, or checkout email.')
+      return
+    }
+    const isRef = /^RF-/i.test(q)
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(q)
+    const digits = !isRef && !isEmail ? q.replace(/\D/g, '').slice(-10) : ''
+    if (!isRef && !isEmail && digits.length !== 10) {
+      setError('Enter a valid Order ID (RF-...), 10-digit mobile number, or email address.')
+      return
+    }
+    setError('')
+    const normalized = isRef ? q.toUpperCase() : isEmail ? q.toLowerCase() : digits
+    loadOrdersFor(normalized)
+    if (!user) {
+      persistActiveUser({
+        name: 'Guest',
+        email: isEmail ? normalized : 'guest@ramya',
+        phone: digits,
+        lastQuery: normalized,
+      })
+    }
+    setTab('orders')
+  }
+
+  return (
                           <div
                             key={order.order_ref}
                             className="rounded-2xl border border-zari/30 bg-ivory-pure p-4 shadow-sm"
@@ -537,7 +653,35 @@ export default function CustomerAccountModal({ isOpen, onClose, initialTab = 'or
                             <div className="my-3.5 grid grid-cols-4 gap-1 text-center">
                               {ORDER_STATUSES.map((st, idx) => {
                                 const done = idx <= statusIdx
-                                return (
+                                const handleGuestTrack = (e) => {
+    e?.preventDefault()
+    const q = guestQuery.trim()
+    if (!q) {
+      setError('Enter your Order ID (e.g. RF-...), 10-digit mobile number, or checkout email.')
+      return
+    }
+    const isRef = /^RF-/i.test(q)
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(q)
+    const digits = !isRef && !isEmail ? q.replace(/\D/g, '').slice(-10) : ''
+    if (!isRef && !isEmail && digits.length !== 10) {
+      setError('Enter a valid Order ID (RF-...), 10-digit mobile number, or email address.')
+      return
+    }
+    setError('')
+    const normalized = isRef ? q.toUpperCase() : isEmail ? q.toLowerCase() : digits
+    loadOrdersFor(normalized)
+    if (!user) {
+      persistActiveUser({
+        name: 'Guest',
+        email: isEmail ? normalized : 'guest@ramya',
+        phone: digits,
+        lastQuery: normalized,
+      })
+    }
+    setTab('orders')
+  }
+
+  return (
                                   <div key={st} className="flex flex-col items-center gap-1">
                                     <span
                                       className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold ${

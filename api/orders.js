@@ -36,12 +36,15 @@ export default async function handler(req, res) {
       let url = `${supabaseUrl}/rest/v1/orders?select=*&order=created_at.desc&limit=500`
       if (!all && clean) {
         const digits = clean.replace(/\D/g, '').slice(-10)
+        const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)
         if (/^RF-/i.test(clean)) {
           url = `${supabaseUrl}/rest/v1/orders?order_ref=eq.${encodeURIComponent(clean.toUpperCase())}&select=*`
-        } else if (digits.length === 10) {
+        } else if (isEmail) {
+          url = `${supabaseUrl}/rest/v1/orders?customer_email=ilike.${encodeURIComponent(clean.toLowerCase())}&select=*&order=created_at.desc`
+        } else if (digits.length === 10 && /^\+?[\d\s\-()]+$/.test(clean)) {
           url = `${supabaseUrl}/rest/v1/orders?customer_phone=like.*${digits}&select=*&order=created_at.desc`
         } else if (!hasAdminAccess) {
-          return res.status(400).json({ error: 'Enter a valid Order ID (RF-...) or 10-digit mobile number.' })
+          return res.status(400).json({ error: 'Enter a valid Order ID (RF-...), 10-digit mobile number, or email address.' })
         }
       }
       const r = await fetch(url, { headers })
@@ -50,12 +53,23 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const r = await fetch(`${supabaseUrl}/rest/v1/orders`, {
+      const payload = { ...(req.body || {}) }
+      let r = await fetch(`${supabaseUrl}/rest/v1/orders`, {
         method: 'POST',
         headers: { ...headers, Prefer: 'return=representation' },
-        body: JSON.stringify(req.body || {}),
+        body: JSON.stringify(payload),
       })
-      const data = await r.json()
+      let data = await r.json().catch(() => null)
+      // Fallback: if Supabase table hasn't added customer_email column yet, retry without it
+      if (!r.ok && String(data?.message || '').toLowerCase().includes('customer_email')) {
+        delete payload.customer_email
+        r = await fetch(`${supabaseUrl}/rest/v1/orders`, {
+          method: 'POST',
+          headers: { ...headers, Prefer: 'return=representation' },
+          body: JSON.stringify(payload),
+        })
+        data = await r.json().catch(() => null)
+      }
       return res.status(r.ok ? 201 : r.status).json({ configured: true, data })
     }
 
