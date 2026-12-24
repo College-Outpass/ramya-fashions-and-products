@@ -1016,6 +1016,9 @@ export default function App() {
                       <span className="zari-shimmer rounded-full px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-espresso-deep">
                         {colDiscount}% Off · Save {formatINR(col.mrp - col.offerPrice)}
                       </span>
+                      <span className="text-[11px] font-semibold text-espresso-muted">
+                        {STORE_CONFIG.shippingNote}
+                      </span>
                     </div>
                   </div>
 
@@ -1393,6 +1396,11 @@ export default function App() {
               {COLLECTIONS.map((c) => c.shortName).join(', ')} — grand zari weave, rich contrast
               pallu &amp; blouse with pan-India delivery.
             </p>
+            {STORE_CONFIG.gstin && (
+              <p className="price-num mt-3 inline-flex items-center rounded-full border border-zari/30 bg-ivory/5 px-3 py-1 text-[11px] font-semibold tracking-wider text-zari-soft">
+                GSTIN: {STORE_CONFIG.gstin}
+              </p>
+            )}
           </div>
 
           <div>

@@ -1,8 +1,8 @@
 import { AUTO_PRICE_BY_PREFIX } from './_autoPrices.js'
 
 const BASE_PRICE_BY_PREFIX = {
-  KBR: 950, // Kubera Soft Silk Sarees
-  KBF: 1050, // Kubera Silk Fancy Sarees
+  KBR: 999, // Kubera Soft Silk Sarees
+  KBF: 1099, // Kubera Silk Fancy Sarees
   ...AUTO_PRICE_BY_PREFIX,
 }
 

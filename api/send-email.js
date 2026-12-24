@@ -9,6 +9,8 @@
  *   { type: 'order_confirmation' | 'shipping_update', order: { ... } }
  */
 
+const STORE_GSTIN = process.env.STORE_GSTIN || '29BMXPM7862A1ZE'
+
 const COURIER_URLS = {
   dtdc: 'https://www.dtdc.in/tracking.asp',
   'the professional couriers': 'https://www.tpcindia.com/',
@@ -68,6 +70,7 @@ function wrapLayout(title, bodyHtml) {
                 </p>
                 <p style="margin:0;font-size:11px;color:#A69890;">
                   <a href="https://www.ramyafashionsandproducts.in" style="color:#D4A84B;text-decoration:none;">www.ramyafashionsandproducts.in</a>
+                  ${STORE_GSTIN ? ` · GSTIN: ${escapeHtml(STORE_GSTIN)}` : ''}
                 </p>
               </td>
             </tr>
@@ -143,6 +146,11 @@ function buildConfirmationHtml(order, isOwnerCopy = false) {
       <tr>
         <td style="padding:10px 0 0;font-size:16px;font-weight:700;border-top:1px solid #E8DAC6;">Total Paid</td>
         <td align="right" style="padding:10px 0 0;font-size:18px;font-weight:800;color:#164633;border-top:1px solid #E8DAC6;">${escapeHtml(formatINR(order.total))}</td>
+      </tr>
+      <tr>
+        <td colspan="2" align="right" style="padding:4px 0 0;font-size:11px;color:#6E5A52;">
+          All saree prices are inclusive of all taxes (GST included)${STORE_GSTIN ? ` · GSTIN: ${escapeHtml(STORE_GSTIN)}` : ''}
+        </td>
       </tr>
     </table>
 

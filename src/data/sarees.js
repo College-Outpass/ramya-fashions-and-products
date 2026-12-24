@@ -7,8 +7,9 @@ export const STORE_CONFIG = {
   collectionName: 'Kubera Soft Silk Sarees',
   collectionTag: 'Soft Silk · Party Wear',
   mrp: 1500,
-  offerPrice: 950,
-  shippingNote: '+ Shipping',
+  offerPrice: 999,
+  shippingNote: 'Incl. of all taxes · + Shipping',
+  gstin: '29BMXPM7862A1ZE',
   // Replace with your 12-digit WhatsApp number (country code + number, no + or spaces)
   whatsappNumber: '919515189060',
   whatsappDisplay: '+91 95151 89060',
@@ -35,7 +36,7 @@ export const CURATED_COLLECTIONS = [
     shortName: 'Kubera Soft Silk',
     tag: 'Soft Silk · Party Wear',
     mrp: 1500,
-    offerPrice: 950,
+    offerPrice: 999,
     description:
       'Special trending party wear Kubera Soft Silk Sarees with grand zari work putta, contrasting rich pallu & matching contrast blouse piece.',
     highlights: [
@@ -50,7 +51,7 @@ export const CURATED_COLLECTIONS = [
     shortName: 'Kubera Silk Fancy',
     tag: 'Kubera Silk · Fancy Wear',
     mrp: 2500,
-    offerPrice: 1050,
+    offerPrice: 1099,
     description:
       'Saree with contrast border, contrasting rich pallu with contrast blouse, gold zari woven with matching 110 charisma finish.',
     highlights: [
@@ -71,7 +72,7 @@ const SOFT_META = {
   collectionName: 'Kubera Soft Silk Sarees',
   category: 'Soft Silk - Kubera',
   mrp: 1500,
-  offerPrice: 950,
+  offerPrice: 999,
 }
 
 const FANCY_META = {
@@ -79,7 +80,7 @@ const FANCY_META = {
   collectionName: 'Kubera Silk Fancy Sarees',
   category: 'Kubera Silk Fancy',
   mrp: 2500,
-  offerPrice: 1050,
+  offerPrice: 1099,
 }
 
 export const SOFT_SILK_SHADES = [
@@ -476,7 +477,7 @@ export const CATEGORIES = [
     id: 'soft-silk',
     collectionId: 'kubera-soft',
     name: 'Soft Silk',
-    subtitle: 'Kubera Soft · 12 Shades · ₹950',
+    subtitle: 'Kubera Soft · 12 Shades · ₹999',
     image: `${SOFT_SILK_DIR}/1.jpeg`,
     status: 'live',
     target: '#collection',
@@ -486,7 +487,7 @@ export const CATEGORIES = [
     id: 'kubera-fancy',
     collectionId: 'kubera-fancy',
     name: 'Kubera Fancy',
-    subtitle: 'Kubera Silk · 14 Shades · ₹1,050',
+    subtitle: 'Kubera Silk · 14 Shades · ₹1,099',
     image: `${FANCY_SILK_DIR}/1.jpeg`,
     status: 'live',
     target: '#collection',

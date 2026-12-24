@@ -333,6 +333,9 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
                     {totalQty} Saree{totalQty > 1 ? 's' : ''}
                   </span>
                   {shipping > 0 && <span> · incl. {formatINR(shipping)} shipping</span>}
+                  <span className="block text-[10.5px] text-espresso-muted">
+                    Incl. of all taxes (GST included)
+                  </span>
                 </div>
                 <span className="price-num text-lg font-extrabold text-espresso">
                   {formatINR(grandTotal)}

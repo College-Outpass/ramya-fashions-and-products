@@ -163,6 +163,9 @@ export default function OrderBagDrawer({
                 <span>Payable Total</span>
                 <span className="price-num">{formatINR(totalOffer + shipping)}</span>
               </div>
+              <p className="text-right text-[10.5px] font-medium text-espresso-muted">
+                Saree prices are inclusive of all taxes (GST included).
+              </p>
             </div>
 
             <button

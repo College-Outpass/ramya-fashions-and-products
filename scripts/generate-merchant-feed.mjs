@@ -58,8 +58,8 @@ function parseCuratedFromSareesJs() {
     }
   }
 
-  extractBlock('SOFT_SILK_SHADES', 'Kubera Silk Soft Sarees', 1500, 950, 'Kubera Soft Silk Sarees')
-  extractBlock('FANCY_SILK_SHADES', 'Kubera Silk Fancy Sarees', 2500, 1050, 'Kubera Silk Fancy Sarees')
+  extractBlock('SOFT_SILK_SHADES', 'Kubera Silk Soft Sarees', 1500, 999, 'Kubera Soft Silk Sarees')
+  extractBlock('FANCY_SILK_SHADES', 'Kubera Silk Fancy Sarees', 2500, 1099, 'Kubera Silk Fancy Sarees')
   return items
 }
 
