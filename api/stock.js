@@ -1,3 +1,5 @@
+import { checkAdminAccess } from './_adminAuth.js'
+
 /**
  * Cloud-synced live stock endpoint backed by Supabase `stock_overrides`.
  * GET  /api/stock        -> { configured, stockMap: { KBR-01: 10, ... } }
@@ -32,9 +34,8 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const adminSecret = process.env.ADMIN_SECRET
-      const reqAdminKey = req.headers?.['x-admin-key'] || ''
-      if (adminSecret && reqAdminKey !== adminSecret) {
+      const { hasAdminAccess } = checkAdminAccess(req)
+      if (!hasAdminAccess) {
         return res.status(401).json({ error: 'Admin authorization required.' })
       }
       const { code, stock, items } = req.body || {}

@@ -69,3 +69,18 @@ create policy "allow_all_stock" on public.stock_overrides for all using (true) w
 
 -- Safe migration if public.orders already existed before email receipts were added
 alter table public.orders add column if not exists customer_email text default '';
+
+-- Cloud-synced Admin P&L / GST / HSN settings (service_role only — zero public access)
+create table if not exists public.admin_settings (
+  key text primary key,
+  value jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.admin_settings enable row level security;
+revoke all on table public.admin_settings from anon, authenticated;
+grant all on table public.admin_settings to service_role;
+
+drop policy if exists "allow_service_admin_settings" on public.admin_settings;
+create policy "allow_service_admin_settings" on public.admin_settings
+  for all to service_role using (true) with check (true);

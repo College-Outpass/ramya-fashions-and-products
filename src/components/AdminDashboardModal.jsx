@@ -35,6 +35,7 @@ import {
 } from '../utils/analytics'
 
 const DEFAULT_ADMIN_PASS = import.meta.env.VITE_ADMIN_PASSWORD || 'ramya2026'
+const ADMIN_SESSION_KEY = 'rf_admin_key_session_v1'
 
 const EVENT_LABELS = {
   page_view: 'Visited website',
@@ -45,7 +46,16 @@ const EVENT_LABELS = {
 }
 
 export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, onStockChange }) {
+  const [adminKey, setAdminKey] = useState(() => {
+    try {
+      return sessionStorage.getItem(ADMIN_SESSION_KEY) || ''
+    } catch {
+      return ''
+    }
+  })
   const [authed, setAuthed] = useState(false)
+  const [apiProtected, setApiProtected] = useState(null) // true | false | null
+  const [authLoading, setAuthLoading] = useState(false)
   const [password, setPassword] = useState('')
   const [authError, setAuthError] = useState('')
   const [tab, setTab] = useState('analytics') // 'analytics' | 'orders' | 'stock'
@@ -76,16 +86,50 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
     setDraftStock(init)
   }, [stockMap, isOpen])
 
-  const refreshData = async () => {
+  const adminHeaders = (keyOverride, includeJson = false) => {
+    const key = keyOverride !== undefined ? keyOverride : adminKey
+    const h = {}
+    if (includeJson) h['Content-Type'] = 'application/json'
+    if (key) h['x-admin-key'] = key
+    return h
+  }
+
+  // Silently restore admin session in same browser tab if already verified
+  useEffect(() => {
+    if (!isOpen || authed || !adminKey) return
+    let cancelled = false
+    fetch('/api/admin-settings?verify=1', { headers: adminHeaders(adminKey) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.ok) return
+        setApiProtected(Boolean(data.protected))
+        if (data.protected || adminKey === DEFAULT_ADMIN_PASS) {
+          setAuthed(true)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [isOpen])
+
+  const refreshData = async (keyOverride) => {
     setLoading(true)
     setAnalytics(readLocalAnalytics())
     let list = readLocalOrders()
+    const authHeaders = adminHeaders(keyOverride)
     try {
       const [oRes, aRes, sRes] = await Promise.all([
-        fetch('/api/orders?all=1'),
-        fetch('/api/analytics'),
+        fetch('/api/orders?all=1', { headers: authHeaders }),
+        fetch('/api/analytics', { headers: authHeaders }),
         fetch('/api/stock'),
       ])
+      if (oRes.status === 401 || aRes.status === 401) {
+        setAuthed(false)
+        setAuthError('Session expired. Please sign in again.')
+        setLoading(false)
+        return
+      }
       if (oRes.ok) {
         const data = await oRes.json()
         if (Array.isArray(data.orders) && data.orders.length > 0) {
@@ -145,13 +189,75 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
     setTimeout(() => setSavedNotice(''), 3000)
   }
 
-  const handleAuth = (e) => {
+  const handleAuth = async (e) => {
     e.preventDefault()
-    if (password === DEFAULT_ADMIN_PASS) {
-      setAuthed(true)
-      setAuthError('')
-    } else {
-      setAuthError('Incorrect admin password.')
+    const entered = password.trim()
+    if (!entered) {
+      setAuthError('Please enter your admin password.')
+      return
+    }
+    setAuthLoading(true)
+    setAuthError('')
+    try {
+      const res = await fetch('/api/admin-settings?verify=1', {
+        headers: { 'x-admin-key': entered },
+      })
+      if (res.status === 401) {
+        setApiProtected(true)
+        setAuthError('Incorrect admin password.')
+        setAuthLoading(false)
+        return
+      }
+      const data = await res.json().catch(() => ({}))
+      if (data?.protected === true && data?.ok === true) {
+        setApiProtected(true)
+        setAdminKey(entered)
+        try {
+          sessionStorage.setItem(ADMIN_SESSION_KEY, entered)
+        } catch {
+          // ignore
+        }
+        setAuthed(true)
+        setPassword('')
+        setAuthLoading(false)
+        return
+      }
+      // Fallback before ADMIN_SECRET is configured in Vercel
+      setApiProtected(false)
+      if (entered === DEFAULT_ADMIN_PASS) {
+        setAdminKey(entered)
+        try {
+          sessionStorage.setItem(ADMIN_SESSION_KEY, entered)
+        } catch {
+          // ignore
+        }
+        setAuthed(true)
+        setPassword('')
+      } else {
+        setAuthError('Incorrect admin password.')
+      }
+    } catch {
+      // Offline / dev fallback
+      if (entered === DEFAULT_ADMIN_PASS) {
+        setAdminKey(entered)
+        setAuthed(true)
+        setPassword('')
+      } else {
+        setAuthError('Incorrect admin password.')
+      }
+    } finally {
+      setAuthLoading(false)
+    }
+  }
+
+  const handleSignOut = () => {
+    setAuthed(false)
+    setAdminKey('')
+    setPassword('')
+    try {
+      sessionStorage.removeItem(ADMIN_SESSION_KEY)
+    } catch {
+      // ignore
     }
   }
 
@@ -167,11 +273,16 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
     }
     updateLocalOrder(order.order_ref, patch)
     try {
-      await fetch('/api/orders', {
+      const res = await fetch('/api/orders', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: adminHeaders(undefined, true),
         body: JSON.stringify({ order_ref: order.order_ref, ...patch }),
       })
+      if (res.status === 401) {
+        flashNotice('Admin session expired — please sign in again.')
+        setAuthed(false)
+        return
+      }
     } catch {
       // ignore if offline
     }
@@ -202,11 +313,16 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
     const nextVal = Math.max(0, Math.floor(Number(draftStock[code]) || 0))
     onStockChange?.({ ...stockMap, [code]: nextVal })
     try {
-      await fetch('/api/stock', {
+      const res = await fetch('/api/stock', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: adminHeaders(undefined, true),
         body: JSON.stringify({ code, stock: nextVal }),
       })
+      if (res.status === 401) {
+        flashNotice('Admin session expired — please sign in again.')
+        setAuthed(false)
+        return
+      }
       flashNotice(`Updated ${code} stock → ${nextVal}`)
     } catch {
       flashNotice(`Updated ${code} locally → ${nextVal}`)
@@ -272,11 +388,16 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
       onStockChange?.(nextMap)
 
       // Batch save to Supabase cloud
-      await fetch('/api/stock', {
+      const res = await fetch('/api/stock', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: adminHeaders(undefined, true),
         body: JSON.stringify({ items: updates }),
       })
+      if (res.status === 401) {
+        setBulkStatus('Admin session expired — please sign in again.')
+        setAuthed(false)
+        return
+      }
 
       setBulkStatus(`Updated ${updates.length} sarees from ${file.name}!`)
       flashNotice(`Bulk updated ${updates.length} items from Excel!`)
@@ -303,7 +424,7 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
     setUniqueVisitors(0)
 
     try {
-      await fetch('/api/analytics', { method: 'DELETE' })
+      await fetch('/api/analytics', { method: 'DELETE', headers: adminHeaders() })
       flashNotice('Analytics reset to 0!')
     } catch {
       flashNotice('Local analytics reset to 0!')
@@ -368,14 +489,38 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
               {savedNotice}
             </span>
           )}
-          {authed && (
-            <button
-              onClick={refreshData}
-              className="inline-flex items-center gap-1.5 rounded-full border border-ivory/25 px-3.5 py-2 text-xs font-bold text-ivory-pure transition hover:border-zari-bright hover:text-zari-bright"
+          {authed && apiProtected !== null && (
+            <span
+              className={`hidden rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider lg:inline-block ${
+                apiProtected
+                  ? 'bg-emerald-silk text-zari-soft'
+                  : 'bg-amber-100 text-amber-900'
+              }`}
+              title={
+                apiProtected
+                  ? 'Orders, Stock, Analytics & Settings APIs are locked with ADMIN_SECRET'
+                  : 'Add ADMIN_SECRET in Vercel Environment Variables to lock /api/orders'
+              }
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
-            </button>
+              {apiProtected ? 'API Locked' : 'Set ADMIN_SECRET'}
+            </span>
+          )}
+          {authed && (
+            <>
+              <button
+                onClick={() => refreshData()}
+                className="inline-flex items-center gap-1.5 rounded-full border border-ivory/25 px-3.5 py-2 text-xs font-bold text-ivory-pure transition hover:border-zari-bright hover:text-zari-bright"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+              <button
+                onClick={handleSignOut}
+                className="rounded-full border border-ivory/20 px-3 py-2 text-xs font-bold text-ivory-sand/85 transition hover:border-red-300 hover:text-red-200"
+              >
+                Sign Out
+              </button>
+            </>
           )}
         </div>
       </header>
@@ -408,9 +553,10 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
             />
             <button
               type="submit"
-              className="rounded-full bg-emerald-silk py-3 text-sm font-bold text-ivory-pure shadow-lg hover:bg-emerald-deep"
+              disabled={authLoading}
+              className="rounded-full bg-emerald-silk py-3 text-sm font-bold text-ivory-pure shadow-lg hover:bg-emerald-deep disabled:opacity-60"
             >
-              Open Full-Screen Dashboard
+              {authLoading ? 'Verifying...' : 'Open Full-Screen Dashboard'}
             </button>
           </form>
         </div>
@@ -680,6 +826,7 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
                 <AdminFinanceTab
                   orders={orders}
                   uniqueVisitors={uniqueVisitors || (analytics.pageViews > 0 ? 1 : 0)}
+                  adminKey={adminKey}
                 />
               )}
 

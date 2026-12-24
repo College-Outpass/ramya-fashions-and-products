@@ -1,3 +1,5 @@
+import { checkAdminAccess } from './_adminAuth.js'
+
 /**
  * Rich Cloud Analytics API backed by Supabase `analytics_events`.
  * Automatically captures Visitor City/Region from Vercel Geo Headers (free, zero API keys!)
@@ -79,6 +81,10 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'GET') {
+      const { hasAdminAccess } = checkAdminAccess(req)
+      if (!hasAdminAccess) {
+        return res.status(401).json({ error: 'Admin authorization required.' })
+      }
       const r = await fetch(
         `${supabaseUrl}/rest/v1/analytics_events?select=event_type,saree_code,saree_name,session_id,created_at&order=created_at.desc&limit=1000`,
         { headers }
@@ -181,6 +187,10 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'DELETE') {
+      const { hasAdminAccess } = checkAdminAccess(req)
+      if (!hasAdminAccess) {
+        return res.status(401).json({ error: 'Admin authorization required.' })
+      }
       // Clear all analytics_events rows in Supabase (PostgREST requires a filter)
       await fetch(`${supabaseUrl}/rest/v1/analytics_events?event_type=neq.__never__`, {
         method: 'DELETE',

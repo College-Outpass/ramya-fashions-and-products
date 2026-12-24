@@ -1,7 +1,9 @@
+import { checkAdminAccess } from './_adminAuth.js'
+
 /**
  * Cloud-ready Orders endpoint (optional Supabase persistence).
- * Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel Environment Variables
- * to automatically sync orders across all devices.
+ * Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and ADMIN_SECRET in Vercel
+ * Environment Variables to sync orders across devices and lock admin access.
  */
 export default async function handler(req, res) {
   const supabaseUrl = process.env.SUPABASE_URL
@@ -18,23 +20,28 @@ export default async function handler(req, res) {
   }
 
   try {
-    const adminSecret = process.env.ADMIN_SECRET
-    const reqAdminKey = req.headers?.['x-admin-key'] || ''
-    const hasAdminAccess = !adminSecret || reqAdminKey === adminSecret
+    const { hasAdminAccess } = checkAdminAccess(req)
 
     if (req.method === 'GET') {
       const { query = '', all } = req.query || {}
-      if (all && !hasAdminAccess) {
-        return res.status(401).json({ error: 'Admin authorization required.' })
+      const clean = String(query || '').trim()
+
+      // Listing all orders (or calling GET without a specific lookup query) requires Admin key
+      if (all || !clean) {
+        if (!hasAdminAccess) {
+          return res.status(401).json({ error: 'Admin authorization required.' })
+        }
       }
-      let url = `${supabaseUrl}/rest/v1/orders?select=*&order=created_at.desc&limit=50`
-      if (!all && query) {
-        const clean = String(query).trim()
+
+      let url = `${supabaseUrl}/rest/v1/orders?select=*&order=created_at.desc&limit=500`
+      if (!all && clean) {
         const digits = clean.replace(/\D/g, '').slice(-10)
         if (/^RF-/i.test(clean)) {
           url = `${supabaseUrl}/rest/v1/orders?order_ref=eq.${encodeURIComponent(clean.toUpperCase())}&select=*`
         } else if (digits.length === 10) {
           url = `${supabaseUrl}/rest/v1/orders?customer_phone=like.*${digits}&select=*&order=created_at.desc`
+        } else if (!hasAdminAccess) {
+          return res.status(400).json({ error: 'Enter a valid Order ID (RF-...) or 10-digit mobile number.' })
         }
       }
       const r = await fetch(url, { headers })

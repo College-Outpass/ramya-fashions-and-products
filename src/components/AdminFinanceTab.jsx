@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import * as XLSX from 'xlsx'
 import {
   TrendingUp,
@@ -65,8 +65,11 @@ function getCollectionIdForCode(code) {
   return byPrefix?.id || COLLECTIONS[0]?.id || 'other'
 }
 
-export default function AdminFinanceTab({ orders = [], uniqueVisitors = 0 }) {
+export default function AdminFinanceTab({ orders = [], uniqueVisitors = 0, adminKey = '' }) {
   const [config, setConfig] = useState(loadConfig)
+  const [syncStatus, setSyncStatus] = useState('loading') // 'loading' | 'synced' | 'saving' | 'table-missing' | 'local'
+  const hydratedRef = useRef(false)
+  const skipNextSyncRef = useRef(false)
   const [showSettings, setShowSettings] = useState(false)
   const [range, setRange] = useState('all') // 'all' | 'this-month' | 'last-30' | 'last-month' | 'YYYY-MM'
   const [expForm, setExpForm] = useState(() => {
@@ -79,12 +82,106 @@ export default function AdminFinanceTab({ orders = [], uniqueVisitors = 0 }) {
     }
   })
 
+  // Load cloud-synced settings from Supabase on mount
+  useEffect(() => {
+    let cancelled = false
+    const headers = adminKey ? { 'x-admin-key': adminKey } : {}
+    fetch('/api/admin-settings', { headers })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled) return
+        if (!data || !data.configured) {
+          setSyncStatus('local')
+          hydratedRef.current = true
+          return
+        }
+        if (data.tableMissing) {
+          setSyncStatus('table-missing')
+          hydratedRef.current = true
+          return
+        }
+        if (data.config && typeof data.config === 'object') {
+          const merged = {
+            ...DEFAULT_CONFIG,
+            ...data.config,
+            collectionCosts: data.config.collectionCosts || {},
+            expenses: Array.isArray(data.config.expenses) ? data.config.expenses : [],
+          }
+          skipNextSyncRef.current = true
+          setConfig(merged)
+          try {
+            localStorage.setItem(FINANCE_KEY, JSON.stringify(merged))
+          } catch {
+            // ignore
+          }
+          setSyncStatus('synced')
+        } else {
+          // First-time cloud seed: push existing browser settings up to Supabase
+          const local = loadConfig()
+          const hasLocalData =
+            Object.values(local.collectionCosts || {}).some((v) => Number(v) > 0) ||
+            (local.expenses || []).length > 0
+          if (hasLocalData) {
+            fetch('/api/admin-settings', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', ...headers },
+              body: JSON.stringify({ config: local }),
+            })
+              .then((r) => r.json().catch(() => ({})))
+              .then((res) => {
+                if (cancelled) return
+                setSyncStatus(res?.tableMissing ? 'table-missing' : res?.saved ? 'synced' : 'local')
+              })
+              .catch(() => {
+                if (!cancelled) setSyncStatus('local')
+              })
+          } else {
+            setSyncStatus('synced')
+          }
+        }
+        hydratedRef.current = true
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSyncStatus('local')
+          hydratedRef.current = true
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [adminKey])
+
+  // Save to localStorage immediately + debounced sync to Supabase
   useEffect(() => {
     try {
       localStorage.setItem(FINANCE_KEY, JSON.stringify(config))
     } catch {
       // ignore quota error
     }
+    if (!hydratedRef.current || syncStatus === 'local' || syncStatus === 'table-missing') return
+    if (skipNextSyncRef.current) {
+      skipNextSyncRef.current = false
+      return
+    }
+    const timer = setTimeout(() => {
+      setSyncStatus('saving')
+      const headers = { 'Content-Type': 'application/json' }
+      if (adminKey) headers['x-admin-key'] = adminKey
+      fetch('/api/admin-settings', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ config }),
+      })
+        .then((r) => r.json().catch(() => ({})))
+        .then((res) => {
+          if (res?.tableMissing) setSyncStatus('table-missing')
+          else if (res?.saved) setSyncStatus('synced')
+          else setSyncStatus('local')
+        })
+        .catch(() => setSyncStatus('local'))
+    }, 800)
+    return () => clearTimeout(timer)
   }, [config])
 
   const now = new Date()
@@ -553,6 +650,35 @@ export default function AdminFinanceTab({ orders = [], uniqueVisitors = 0 }) {
             <Settings2 className="h-3.5 w-3.5" />
             Cost &amp; Margin Setup
           </button>
+
+          <span
+            className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${
+              syncStatus === 'synced'
+                ? 'bg-emerald-soft text-emerald-silk'
+                : syncStatus === 'saving'
+                  ? 'bg-zari-soft text-espresso'
+                  : syncStatus === 'table-missing'
+                    ? 'bg-amber-100 text-amber-900'
+                    : 'bg-ivory-warm text-espresso-muted'
+            }`}
+            title={
+              syncStatus === 'table-missing'
+                ? 'Run supabase/schema.sql in Supabase SQL Editor to enable multi-device cloud sync'
+                : syncStatus === 'synced'
+                  ? 'Synced across all devices via Supabase'
+                  : 'Saved in this browser'
+            }
+          >
+            {syncStatus === 'synced'
+              ? 'Cloud Synced'
+              : syncStatus === 'saving'
+                ? 'Saving...'
+                : syncStatus === 'table-missing'
+                  ? 'Run SQL to Sync'
+                  : syncStatus === 'loading'
+                    ? 'Syncing...'
+                    : 'Browser Only'}
+          </span>
         </div>
 
         <button
@@ -580,7 +706,11 @@ export default function AdminFinanceTab({ orders = [], uniqueVisitors = 0 }) {
             Product Cost (COGS) &amp; Operational Costs
           </h3>
           <p className="mt-1 text-xs text-espresso-muted">
-            Saved in this browser. Update anytime to recalculate all monthly profits accurately.
+            {syncStatus === 'synced'
+              ? 'Cloud-synced across your laptop & phone via Supabase. Updates recalculate all monthly profits automatically.'
+              : syncStatus === 'table-missing'
+                ? 'Saved in this browser. Run the new admin_settings SQL from supabase/schema.sql in Supabase SQL Editor to sync across devices.'
+                : 'Saved in this browser. Update anytime to recalculate all monthly profits accurately.'}
           </p>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
