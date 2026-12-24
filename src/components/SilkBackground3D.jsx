@@ -45,6 +45,7 @@ export default function SilkBackground3D({
     renderer.domElement.style.inset = '0'
     renderer.domElement.style.width = '100%'
     renderer.domElement.style.height = '100%'
+    renderer.domElement.style.zIndex = '0'
     container.appendChild(renderer.domElement)
 
     const scene = new THREE.Scene()
@@ -262,7 +263,7 @@ export default function SilkBackground3D({
       />
       {variant === 'hero' && veilOpacity > 0 && (
         <div
-          className="pointer-events-none absolute inset-0"
+          className="pointer-events-none absolute inset-0 z-10"
           style={{
             background: `linear-gradient(180deg, rgba(${veilColor}, ${Math.min(0.92, veilOpacity + 0.1)}) 0%, rgba(${veilColor}, ${veilOpacity}) 16%, rgba(${veilColor}, ${veilOpacity}) 84%, rgba(${veilColor}, ${Math.min(0.92, veilOpacity + 0.1)}) 100%)`,
           }}
