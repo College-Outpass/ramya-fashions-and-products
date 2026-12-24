@@ -119,13 +119,14 @@ export default function ShadeStudio3D({
       id="shade-studio"
       className={`linen-grain relative overflow-hidden py-24 transition-colors duration-700 md:py-32 ${theme.stageBg}`}
     >
-      {/* Live waving Purple ornate border silk drape */}
+      {/* Live waving Ivory ornate silk drape at 85% opacity */}
       <SilkBackground3D
         variant="hero"
-        src="/silk-plum.jpg"
-        waveSide="left"
-        veilOpacity={0}
-        borderOpacity={0.35}
+        src="/silk-ivory.jpg"
+        waveSide="right"
+        mirrorX
+        veilOpacity={0.15}
+        borderOpacity={1}
       />
       {/* Ambient shading glow unique to each collection */}
       <div

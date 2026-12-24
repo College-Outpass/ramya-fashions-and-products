@@ -590,10 +590,10 @@ export default function App() {
       <section id="compare" className="reveal-section relative overflow-hidden bg-ivory py-24 md:py-32">
         <SilkBackground3D
           variant="hero"
-          src="/silk-emerald.jpg"
+          src="/silk-ivory.jpg"
           waveSide="right"
-          veilOpacity={0}
-          borderOpacity={0.35}
+          veilOpacity={0.15}
+          borderOpacity={1}
         />
         <div className="relative z-10 mx-auto max-w-6xl px-5 md:px-8">
           <div className="mx-auto max-w-2xl text-center">
@@ -725,11 +725,10 @@ export default function App() {
       <section id="collection" className="reveal-section relative scroll-mt-24 overflow-hidden bg-ivory py-24 md:py-32">
         <SilkBackground3D
           variant="hero"
-          src="/silk-teal.jpg"
-          waveSide="left"
-          mirrorX
-          veilOpacity={0}
-          borderOpacity={0.35}
+          src="/silk-ivory.jpg"
+          waveSide="right"
+          veilOpacity={0.15}
+          borderOpacity={1}
         />
         <div className="relative z-10 mx-auto max-w-6xl px-5 md:px-8">
           {!activeCollectionMeta ? (

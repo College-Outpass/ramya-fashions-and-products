@@ -96,13 +96,14 @@ export default function ScrollDropJourney() {
       aria-label="Scroll-driven saree showcase"
     >
       <div className="sticky top-0 flex h-screen w-full items-center overflow-hidden px-5 md:px-10">
-        {/* Live waving Lotus-Pink embroidered silk drape */}
+        {/* Live waving Ivory ornate silk drape at 85% opacity */}
         <SilkBackground3D
           variant="hero"
-          src="/silk-lotus.jpg"
-          waveSide="left"
-          veilOpacity={0}
-          borderOpacity={0.35}
+          src="/silk-ivory.jpg"
+          waveSide="right"
+          mirrorX
+          veilOpacity={0.15}
+          borderOpacity={1}
         />
         <div
           className="pointer-events-none absolute inset-0"
