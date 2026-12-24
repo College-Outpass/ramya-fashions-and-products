@@ -103,11 +103,23 @@ function naturalSort(a, b) {
   return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
 }
 
+function loadCustomShadeMeta() {
+  const metaPath = path.join(ROOT, 'src', 'data', 'customShadeMeta.json')
+  if (!fs.existsSync(metaPath)) return {}
+  try {
+    return JSON.parse(fs.readFileSync(metaPath, 'utf8'))
+  } catch {
+    return {}
+  }
+}
+
 function main() {
   if (!fs.existsSync(SAREES_ROOT)) {
     console.warn('[sync-sarees] No public/sarees directory found.')
     return
   }
+
+  const customMeta = loadCustomShadeMeta()
 
   const entries = fs
     .readdirSync(SAREES_ROOT, { withFileTypes: true })
@@ -174,7 +186,9 @@ function main() {
 
     uniqueFiles.forEach((file, idx) => {
       const numStr = String(idx + 1).padStart(2, '0')
-      const [bodyColor, borderColor] = DEFAULT_SWATCHES[idx % DEFAULT_SWATCHES.length]
+      const code = `${prefix}-${numStr}`
+      const override = customMeta[code] || {}
+      const [defaultBody, defaultBorder] = DEFAULT_SWATCHES[idx % DEFAULT_SWATCHES.length]
       shades.push({
         collectionId,
         collectionName: details.collectionName,
@@ -182,15 +196,15 @@ function main() {
         mrp: details.mrp,
         offerPrice: details.offerPrice,
         id: `${collectionId}-${numStr}`,
-        code: `${prefix}-${numStr}`,
-        name: `${shortName} Design ${numStr}`,
-        bodyColor,
-        borderColor,
-        borderFamily: 'All Shades',
+        code,
+        name: override.name || `${shortName} Design ${numStr}`,
+        bodyColor: override.bodyColor || defaultBody,
+        borderColor: override.borderColor || defaultBorder,
+        borderFamily: override.borderFamily || 'All Shades',
         image: `/sarees/${folderName}/${file}`,
         stock: details.stock,
-        badge: idx === 0 ? 'New Arrival' : undefined,
-        description: details.description,
+        badge: override.badge || (idx === 0 ? 'New Arrival' : undefined),
+        description: override.description || details.description,
       })
     })
   }
