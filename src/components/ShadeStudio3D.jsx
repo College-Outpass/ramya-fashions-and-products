@@ -122,7 +122,7 @@ export default function ShadeStudio3D({
       {/* Live waving Ivory ornate silk drape at 85% opacity */}
       <SilkBackground3D
         variant="hero"
-        src="/silk-ivory.jpg"
+        src="/silk-ivory.jpg?v=2"
         waveSide="right"
         mirrorX
         veilOpacity={0.15}

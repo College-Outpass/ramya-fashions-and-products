@@ -590,7 +590,7 @@ export default function App() {
       <section id="compare" className="reveal-section relative overflow-hidden bg-ivory py-24 md:py-32">
         <SilkBackground3D
           variant="hero"
-          src="/silk-ivory.jpg"
+          src="/silk-ivory.jpg?v=2"
           waveSide="right"
           veilOpacity={0.15}
           borderOpacity={1}
@@ -725,7 +725,7 @@ export default function App() {
       <section id="collection" className="reveal-section relative scroll-mt-24 overflow-hidden bg-ivory py-24 md:py-32">
         <SilkBackground3D
           variant="hero"
-          src="/silk-ivory.jpg"
+          src="/silk-ivory.jpg?v=2"
           waveSide="right"
           veilOpacity={0.15}
           borderOpacity={1}
