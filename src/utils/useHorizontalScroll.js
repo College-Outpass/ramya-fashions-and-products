@@ -25,19 +25,11 @@ export function useHorizontalScroll(externalRef) {
       if (Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return
       if (e.deltaY === 0) return
 
-      const atStart = el.scrollLeft <= 1
-      const atEnd = el.scrollLeft >= maxScroll - 1
-      const goingRight = e.deltaY > 0
-
-      if ((goingRight && atEnd) || (!goingRight && atStart)) {
-        // Release scroll smoothly back to the page at either edge
-        return
-      }
-
+      // Keep the page completely still while scrolling horizontally inside the row
       e.preventDefault()
       e.stopPropagation()
 
-      // Pause scroll-snap while wheeling so CSS snap-mandatory doesn't pull back to card 0
+      // Pause scroll-snap while wheeling so CSS snap never fights wheel movement
       el.style.scrollSnapType = 'none'
       el.style.scrollBehavior = 'auto'
       clearTimeout(snapTimer)
@@ -47,7 +39,10 @@ export function useHorizontalScroll(externalRef) {
       }, 280)
 
       const unitScale = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? el.clientWidth * 0.8 : 1
-      el.scrollLeft += e.deltaY * unitScale * 1.4
+      el.scrollLeft = Math.min(
+        maxScroll,
+        Math.max(0, el.scrollLeft + e.deltaY * unitScale * 1.4)
+      )
     }
 
     let isDown = false
