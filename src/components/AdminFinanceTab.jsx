@@ -13,7 +13,7 @@ import {
   Package,
   BarChart2,
 } from 'lucide-react'
-import { COLLECTIONS, SAREE_SHADES, formatINR } from '../data/sarees'
+import { COLLECTIONS, SAREE_SHADES, STORE_CONFIG, formatINR } from '../data/sarees'
 import { ORDER_STATUSES } from '../data/couriers'
 
 const FINANCE_KEY = 'rf_finance_config_v1'
@@ -23,6 +23,7 @@ const DEFAULT_CONFIG = {
   avgCourierCost: 85, // ₹ per order (actual courier paid)
   packingCostPerSaree: 15, // ₹ per saree (cover + label)
   gatewayFeePct: 2, // Razorpay fee %
+  gstRatePct: 5, // Included GST % on saree prices (verify with CA)
   expenses: [], // [{ id, month: 'YYYY-MM', title, category, amount }]
 }
 
@@ -408,7 +409,87 @@ export default function AdminFinanceTab({ orders = [], uniqueVisitors = 0 }) {
     )
     XLSX.utils.book_append_sheet(wb, expSheet, 'Expenses')
 
-    XLSX.writeFile(wb, `ramya-fashions-pnl-${thisMonthKey}.xlsx`)
+    // CA-ready GST Report sheet (back-calculated from GST-inclusive saree subtotal)
+    const gstRate = Number(config.gstRatePct) > 0 ? Number(config.gstRatePct) : 5
+    const halfRate = gstRate / 2
+    const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100
+    const isKarnataka = (st) => {
+      const s = String(st || '').trim().toLowerCase()
+      return s === 'karnataka' || s === 'ka' || s.includes('karnataka')
+    }
+
+    let sumSareeGross = 0
+    let sumTaxable = 0
+    let sumCgst = 0
+    let sumSgst = 0
+    let sumIgst = 0
+    let sumGst = 0
+    let sumShipping = 0
+    let sumGrand = 0
+
+    const gstRows = filteredOrders.map((o) => {
+      const shipping = r2(o.shipping)
+      const grand = r2(o.total)
+      const sareeGross = r2(o.subtotal != null ? o.subtotal : Math.max(0, grand - shipping))
+      const taxable = r2(sareeGross / (1 + gstRate / 100))
+      const totalGst = r2(sareeGross - taxable)
+      const intra = isKarnataka(o.state)
+      const cgst = intra ? r2(totalGst / 2) : 0
+      const sgst = intra ? r2(totalGst - cgst) : 0
+      const igst = intra ? 0 : totalGst
+
+      sumSareeGross += sareeGross
+      sumTaxable += taxable
+      sumCgst += cgst
+      sumSgst += sgst
+      sumIgst += igst
+      sumGst += totalGst
+      sumShipping += shipping
+      sumGrand += grand
+
+      return {
+        Seller_GSTIN: STORE_CONFIG.gstin || '',
+        Order_Ref: o.order_ref,
+        Date: o.created_at ? new Date(o.created_at).toLocaleDateString('en-IN') : '',
+        Customer: o.customer_name,
+        State: o.state || '',
+        Supply_Type: intra ? 'Intra-State (KA)' : 'Inter-State',
+        Status: o.status,
+        Saree_Gross_Incl_GST: sareeGross,
+        Taxable_Value: taxable,
+        [`CGST_${halfRate}pct`]: cgst,
+        [`SGST_${halfRate}pct`]: sgst,
+        [`IGST_${gstRate}pct`]: igst,
+        Total_GST_On_Sarees: totalGst,
+        Shipping_Separate_INR: shipping,
+        Order_Total_INR: grand,
+        Note: 'Confirm shipping GST & HSN with CA',
+      }
+    })
+
+    gstRows.push({
+      Seller_GSTIN: STORE_CONFIG.gstin || '',
+      Order_Ref: 'TOTAL',
+      Date: '',
+      Customer: `${filteredOrders.length} orders`,
+      State: '',
+      Supply_Type: '',
+      Status: '',
+      Saree_Gross_Incl_GST: r2(sumSareeGross),
+      Taxable_Value: r2(sumTaxable),
+      [`CGST_${halfRate}pct`]: r2(sumCgst),
+      [`SGST_${halfRate}pct`]: r2(sumSgst),
+      [`IGST_${gstRate}pct`]: r2(sumIgst),
+      Total_GST_On_Sarees: r2(sumGst),
+      Shipping_Separate_INR: r2(sumShipping),
+      Order_Total_INR: r2(sumGrand),
+      Note: `${gstRate}% GST back-calculated from inclusive saree prices`,
+    })
+
+    const gstSheet = XLSX.utils.json_to_sheet(gstRows)
+    XLSX.utils.book_append_sheet(wb, gstSheet, 'GST Report (CA)')
+
+    XLSX.writeFile(wb, `ramya-fashions-pnl-gst-${thisMonthKey}.xlsx`)
   }
 
   return (
@@ -453,7 +534,7 @@ export default function AdminFinanceTab({ orders = [], uniqueVisitors = 0 }) {
           className="inline-flex items-center gap-1.5 rounded-full bg-emerald-silk px-4 py-2 text-xs font-bold text-ivory-pure shadow transition hover:bg-emerald-deep"
         >
           <Download className="h-3.5 w-3.5 text-zari-bright" />
-          Export P&amp;L Excel
+          Export P&amp;L &amp; GST Excel
         </button>
       </div>
 
