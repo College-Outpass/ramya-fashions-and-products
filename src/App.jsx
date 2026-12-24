@@ -423,7 +423,7 @@ export default function App() {
     'GRAND ZARI PUTTA',
     'GOLD ZARI 110 CHARISMA',
     'RICH CONTRAST PALLU',
-    'CONTRAST BLOUSE',
+    'BLOUSE INCLUDED',
     'DIRECT MANUFACTURER PRICE',
   ]
 
@@ -435,8 +435,8 @@ export default function App() {
     },
     {
       icon: Layers,
-      title: 'Contrast Rich Pallu & Blouse',
-      desc: 'Every saree arrives with a richly patterned contrasting temple pallu and a matching contrast blouse piece.',
+      title: 'Rich Pallu & Blouse',
+      desc: 'Every saree arrives with a richly woven pallu and an unstitched blouse piece (same-color or contrast, as shown).',
     },
     {
       icon: Award,

@@ -93,7 +93,7 @@ export default function LightboxModal({
   }
 
   const specs = [
-    { label: 'Length', value: '5.5m Saree + 0.8m Contrast Blouse' },
+    { label: 'Length', value: '5.5m Saree + 0.8m Blouse' },
     { label: 'Finish', value: 'Gold Zari Woven · Rich Pallu' },
     { label: 'Wash Care', value: 'Gentle Dry Clean Recommended' },
     { label: 'Dispatch', value: '24–48 hrs · 5–7 Working Days' },

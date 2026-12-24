@@ -83,7 +83,7 @@ export default function ScrollDropJourney() {
     {
       eyebrow: 'Direct From Manufacturer',
       title: 'Ready in Protective Cover',
-      desc: `Neatly folded in a protective saree cover with matching contrast blouse piece — ${formatINR(STORE_CONFIG.offerPrice)} ${STORE_CONFIG.shippingNote} (MRP ${formatINR(STORE_CONFIG.mrp)}).`,
+      desc: `Neatly folded in a protective saree cover with blouse piece included — ${formatINR(STORE_CONFIG.offerPrice)} ${STORE_CONFIG.shippingNote} (MRP ${formatINR(STORE_CONFIG.mrp)}).`,
     },
   ]
 
