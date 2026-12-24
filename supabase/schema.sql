@@ -46,3 +46,22 @@ create table if not exists public.stock_overrides (
 alter table public.orders enable row level security;
 alter table public.analytics_events enable row level security;
 alter table public.stock_overrides enable row level security;
+
+-- Grant API role permissions (required when "Grant API access to new tables automatically" is off)
+grant all on table public.orders to service_role;
+grant all on table public.analytics_events to service_role;
+grant all on table public.stock_overrides to service_role;
+
+grant select, insert, update on table public.orders to anon, authenticated;
+grant select, insert, delete on table public.analytics_events to anon, authenticated;
+grant select, insert, update on table public.stock_overrides to anon, authenticated;
+
+-- Explicit RLS policies so API reads/writes succeed safely
+drop policy if exists "allow_all_orders" on public.orders;
+create policy "allow_all_orders" on public.orders for all using (true) with check (true);
+
+drop policy if exists "allow_all_analytics" on public.analytics_events;
+create policy "allow_all_analytics" on public.analytics_events for all using (true) with check (true);
+
+drop policy if exists "allow_all_stock" on public.stock_overrides;
+create policy "allow_all_stock" on public.stock_overrides for all using (true) with check (true);
