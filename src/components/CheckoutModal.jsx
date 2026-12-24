@@ -227,6 +227,21 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
               }
               saveLocalOrder(verifiedOrder)
               trackEvent('order_paid', { code: orderRef, name: form.name.trim() })
+              // Report verified purchase to Google Ads / Google Tag
+              if (typeof window.gtag === 'function') {
+                window.gtag('event', 'purchase', {
+                  transaction_id: orderRef,
+                  value: grandTotal,
+                  currency: 'INR',
+                  shipping,
+                  items: verifiedOrder.items.map((it) => ({
+                    item_id: it.code,
+                    item_name: it.name,
+                    price: it.price,
+                    quantity: it.qty,
+                  })),
+                })
+              }
               fetch('/api/orders', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
