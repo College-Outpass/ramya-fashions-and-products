@@ -11,15 +11,50 @@ import {
   Check,
   X,
 } from 'lucide-react'
-import { COLLECTIONS, SAREE_SHADES, formatINR, getSareePrice } from '../data/sarees'
+import { STORE_CONFIG, COLLECTIONS, SAREE_SHADES, formatINR, getSareePrice } from '../data/sarees'
+
+function pickSeoHashtags(selectedSarees) {
+  const colText = selectedSarees
+    .map((s) => `${s.collectionName || ''} ${s.collectionId || ''}`.toLowerCase())
+    .join(' ')
+
+  if (colText.includes('pattu')) {
+    return '#SilkSarees #KuberaPattu #PattuSarees #SouthIndianSarees #RamyaFashions'
+  }
+  if (colText.includes('fancy')) {
+    return '#SilkSarees #KuberaSilkSaree #DesignerSilkSaree #SouthIndianSarees #RamyaFashions'
+  }
+  if (colText.includes('semi')) {
+    return '#SilkSarees #SemiSoftSilk #SoftSilkSaree #SouthIndianSarees #RamyaFashions'
+  }
+  return '#SilkSarees #KuberaSilkSaree #SoftSilkSaree #SouthIndianSarees #RamyaFashions'
+}
 
 function buildAutoCaption(selectedSarees) {
   if (!selectedSarees || selectedSarees.length === 0) return ''
-  const colNames = [...new Set(selectedSarees.map((s) => s.collectionName || 'Silk Sarees'))]
+  const colNames = [...new Set(selectedSarees.map((s) => s.collectionName || 'Soft Silk Sarees'))]
+  const colLabel = colNames.join(' & ')
+  const prices = selectedSarees.map((s) => getSareePrice(s)).filter(Boolean)
+  const minPrice = prices.length ? Math.min(...prices) : null
+  const maxPrice = prices.length ? Math.max(...prices) : null
+  const priceHeadline =
+    minPrice && maxPrice
+      ? minPrice === maxPrice
+        ? `at just ${formatINR(minPrice)}`
+        : `from ${formatINR(minPrice)} – ${formatINR(maxPrice)}`
+      : ''
+
+  // Extract a rich boutique description from the saree(s)
+  const first = selectedSarees[0]
   const heading =
     selectedSarees.length === 1
-      ? `✨ ${selectedSarees[0].name || selectedSarees[0].code}`
-      : `✨ New Arrival — ${colNames.join(' & ')} (${selectedSarees.length} Shades)`
+      ? `✨ ${first.name || first.code} — ${colLabel} ${priceHeadline}`.trim()
+      : `✨ New Arrival: ${colLabel} (${selectedSarees.length} Gorgeous Shades) ${priceHeadline}`.trim()
+
+  const seoIntro =
+    selectedSarees.length === 1
+      ? `Drape yourself in timeless South Indian grace with this ${first.name || ''} ${colLabel.toLowerCase()} piece — crafted with rich zari border detailing, smooth lightweight fall, and radiant color vibrancy. Ideal for weddings, festive celebrations, temple visits, and family functions.${first.description ? `\n\n${first.description}` : ''}`
+      : `Elevate your festive & wedding wardrobe with our freshly curated ${colLabel} collection featuring rich woven motifs, lustrous zari borders, and effortless soft silk drape across ${selectedSarees.length} stunning color combinations — direct manufacturer pricing with boutique finish.`
 
   const lines = selectedSarees.slice(0, 10).map((s) => {
     const price = formatINR(getSareePrice(s))
@@ -28,19 +63,23 @@ function buildAutoCaption(selectedSarees) {
 
   const orderLink =
     selectedSarees.length === 1
-      ? `https://www.ramyafashionsandproducts.in/?saree=${encodeURIComponent(selectedSarees[0].code)}`
+      ? `https://www.ramyafashionsandproducts.in/?saree=${encodeURIComponent(first.code)}`
       : 'https://www.ramyafashionsandproducts.in'
+
+  const whatsapp = STORE_CONFIG.whatsappDisplay || '+91 95151 89060'
 
   return [
     heading,
+    '',
+    seoIntro,
     '',
     ...lines,
     '',
     '🚚 Delivery in 5–7 working days across India',
     `🛍️ Order online: ${orderLink}`,
-    '📲 WhatsApp: +91 96770 81841',
+    `📲 WhatsApp enquiry: ${whatsapp}`,
     '',
-    '#RamyaFashions #SilkSarees #KuberaSilk #SouthIndianSarees #SareeLove #IndianEthnicWear #SareeOnline #ShopNow',
+    pickSeoHashtags(selectedSarees),
   ].join('\n')
 }
 
