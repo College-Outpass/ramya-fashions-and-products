@@ -29,8 +29,10 @@ import {
   Copy,
   Check,
   EyeOff,
+  Share2,
 } from 'lucide-react'
 import AdminFinanceTab from './AdminFinanceTab'
+import AdminSocialTab from './AdminSocialTab'
 import { COLLECTIONS, SAREE_SHADES, formatINR, getSareePrice } from '../data/sarees'
 import {
   COURIERS,
@@ -690,6 +692,7 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
               { id: 'finance', label: 'Sales & P&L', icon: TrendingUp },
               { id: 'orders', label: `Orders (${orders.length})`, icon: Package },
               { id: 'reviews', label: `Reviews (${reviewsList.length})`, icon: Star },
+              { id: 'social', label: 'Social Post', icon: Share2 },
               { id: 'stock', label: 'Stock & Excel Upload', icon: Layers },
             ].map((t) => {
               const Icon = t.icon
@@ -1543,6 +1546,10 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
                     )}
                   </section>
                 </div>
+              )}
+
+              {tab === 'social' && (
+                <AdminSocialTab adminHeaders={adminHeaders} flashNotice={flashNotice} />
               )}
             </div>
           </main>
