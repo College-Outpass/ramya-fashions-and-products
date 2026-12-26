@@ -13,24 +13,74 @@ import {
 } from 'lucide-react'
 import { STORE_CONFIG, COLLECTIONS, SAREE_SHADES, formatINR, getSareePrice } from '../data/sarees'
 
-function pickSeoHashtags(selectedSarees) {
+function hashString(str = '') {
+  let h = 2166136261
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return Math.abs(h)
+}
+
+function summarizeShades(selectedSarees) {
+  const names = selectedSarees.map((s) => s.name).filter(Boolean)
+  if (names.length === 0) return ''
+  if (names.length === 1) return names[0]
+  if (names.length === 2) return `${names[0]} and ${names[1]}`
+  return `${names[0]}, ${names[1]} & ${names[2]}`
+}
+
+function summarizeBorders(selectedSarees) {
+  const borders = [
+    ...new Set(
+      selectedSarees
+        .map((s) => String(s.borderFamily || '').replace(/\s*border$/i, '').trim())
+        .filter(Boolean)
+    ),
+  ]
+  if (borders.length === 0) return 'contrast zari'
+  if (borders.length === 1) return borders[0].toLowerCase()
+  return `${borders.slice(0, 2).join(' & ').toLowerCase()}`
+}
+
+function pickSeoHashtags(selectedSarees, seedNum = 0) {
   const colText = selectedSarees
     .map((s) => `${s.collectionName || ''} ${s.collectionId || ''}`.toLowerCase())
     .join(' ')
 
   if (colText.includes('pattu')) {
-    return '#SilkSarees #KuberaPattu #PattuSarees #SouthIndianSarees #RamyaFashions'
+    const sets = [
+      '#SilkSarees #KuberaPattu #PattuSarees #SouthIndianSarees #RamyaFashions',
+      '#KuberaPattu #WeddingSarees #ZariBorderSaree #IndianEthnicWear #RamyaFashions',
+      '#PattuSarees #FestiveSarees #TraditionalSilk #SareeLoveIndia #RamyaFashions',
+    ]
+    return sets[seedNum % sets.length]
   }
   if (colText.includes('fancy')) {
-    return '#SilkSarees #KuberaSilkSaree #DesignerSilkSaree #SouthIndianSarees #RamyaFashions'
+    const sets = [
+      '#SilkSarees #KuberaSilkSaree #DesignerSilkSaree #SouthIndianSarees #RamyaFashions',
+      '#FancySilkSaree #PartyWearSaree #GoldZariWeave #EthnicFashionIndia #RamyaFashions',
+      '#KuberaSilkFancy #FestiveLook #SareeCollection #IndianBoutique #RamyaFashions',
+    ]
+    return sets[seedNum % sets.length]
   }
   if (colText.includes('semi')) {
-    return '#SilkSarees #SemiSoftSilk #SoftSilkSaree #SouthIndianSarees #RamyaFashions'
+    const sets = [
+      '#SilkSarees #SemiSoftSilk #SoftSilkSaree #SouthIndianSarees #RamyaFashions',
+      '#SemiSoftSilk #LightweightSilk #FestiveSarees #ZariWorkSaree #RamyaFashions',
+      '#SoftSilkSarees #WeddingGuestLook #KolamButta #SareeShoppingIndia #RamyaFashions',
+    ]
+    return sets[seedNum % sets.length]
   }
-  return '#SilkSarees #KuberaSilkSaree #SoftSilkSaree #SouthIndianSarees #RamyaFashions'
+  const sets = [
+    '#SilkSarees #KuberaSilkSaree #SoftSilkSaree #SouthIndianSarees #RamyaFashions',
+    '#SoftSilkSarees #PartyWearSilk #ZariPuttaSaree #EthnicWearIndia #RamyaFashions',
+    '#KuberaSoftSilk #FestiveDrape #SouthIndianBride #BoutiqueSarees #RamyaFashions',
+  ]
+  return sets[seedNum % sets.length]
 }
 
-function buildAutoCaption(selectedSarees) {
+function buildAutoCaption(selectedSarees, seedOffset = 0) {
   if (!selectedSarees || selectedSarees.length === 0) return ''
   const colNames = [...new Set(selectedSarees.map((s) => s.collectionName || 'Soft Silk Sarees'))]
   const colLabel = colNames.join(' & ')
@@ -44,17 +94,70 @@ function buildAutoCaption(selectedSarees) {
         : `from ${formatINR(minPrice)} – ${formatINR(maxPrice)}`
       : ''
 
-  // Extract a rich boutique description from the saree(s)
   const first = selectedSarees[0]
-  const heading =
-    selectedSarees.length === 1
-      ? `✨ ${first.name || first.code} — ${colLabel} ${priceHeadline}`.trim()
-      : `✨ New Arrival: ${colLabel} (${selectedSarees.length} Gorgeous Shades) ${priceHeadline}`.trim()
+  const count = selectedSarees.length
+  const shadeList = summarizeShades(selectedSarees)
+  const borderHint = summarizeBorders(selectedSarees)
+  const seedKey = `${selectedSarees.map((s) => s.code).join(',')}|${seedOffset}`
+  const h = hashString(seedKey)
 
-  const seoIntro =
-    selectedSarees.length === 1
-      ? `Drape yourself in timeless South Indian grace with this ${first.name || ''} ${colLabel.toLowerCase()} piece — crafted with rich zari border detailing, smooth lightweight fall, and radiant color vibrancy. Ideal for weddings, festive celebrations, temple visits, and family functions.${first.description ? `\n\n${first.description}` : ''}`
-      : `Elevate your festive & wedding wardrobe with our freshly curated ${colLabel} collection featuring rich woven motifs, lustrous zari borders, and effortless soft silk drape across ${selectedSarees.length} stunning color combinations — direct manufacturer pricing with boutique finish.`
+  const multiHeadings = [
+    `✨ Just Dropped: ${colLabel} (${count} Shades) ${priceHeadline}`,
+    `💫 Handpicked ${colLabel} — Featuring ${first.name || first.code} & More ${priceHeadline}`,
+    `🌸 Festive Favourite: ${count} New ${colLabel} Picks ${priceHeadline}`,
+    `👑 Direct From Loom: ${colLabel} in ${borderHint} Hues ${priceHeadline}`,
+    `🎀 Party-Ready ${colLabel} — ${count} Rich Color Combinations ${priceHeadline}`,
+    `✨ Spotlight on ${first.name || first.code} + ${count - 1} More ${colLabel} Shades`,
+    `💛 Timeless Grace: ${count} ${colLabel} Designs ${priceHeadline}`,
+    `🌺 Wedding Season Special: ${colLabel} ${priceHeadline}`,
+  ]
+
+  const singleHeadings = [
+    `✨ ${first.name || first.code} — ${colLabel} ${priceHeadline}`,
+    `💫 Spotlight Shade: ${first.name || first.code} (${first.code}) ${priceHeadline}`,
+    `🌸 Drape Perfection: ${first.name || first.code} in ${colLabel}`,
+    `👑 Back in Focus: ${first.name || first.code} — Only ${formatINR(getSareePrice(first))}`,
+    `🎀 Stand Out in ${first.name || first.code} | ${colLabel}`,
+  ]
+
+  const multiIntros = [
+    `Meet our latest edit starring ${shadeList}. Each saree brings together shimmering zari woven borders, a rich contrast pallu, and a soft lightweight fall — made to turn heads at weddings and family celebrations.`,
+    `Looking for effortless silk elegance without the showroom markup? These ${count} handpicked ${colLabel} picks highlight ${shadeList} with intricate zari detailing and matching contrast blouse pieces.`,
+    `From temple mornings to evening receptions, ${shadeList} bring vibrant colour and timeless South Indian charm. Woven with smooth drape and radiant finish across all ${count} shades shown here.`,
+    `A closer look at ${count} buyer-favourite ${colLabel} combinations — led by ${shadeList}. Featuring ${borderHint} border accents, rich pallu shine, and direct manufacturer pricing.`,
+    `Style meets comfort in this ${colLabel} showcase! Swipe through ${shadeList} and pick your signature festive shade — complete with grand zari work and crisp boutique finishing.`,
+    `Freshly curated for brides, bridesmaids, and festive gifting: ${count} radiant shades including ${shadeList}. Lightweight to carry all day, yet grand enough for every big occasion.`,
+    `Rich hues, luminous zari, and an easy soft drape — that's what makes these ${colLabel} beauties special. Featured in this set: ${shadeList}.`,
+    `Can't pick just one colour? We've paired ${count} standout ${colLabel} shades together — starting with ${shadeList}. Each comes ready with a matching contrast blouse piece.`,
+  ]
+
+  const singleIntros = [
+    `Make a graceful entrance in ${first.name || first.code} from our ${colLabel} line. Designed with ${borderHint} charm, crisp zari weaving, and a soft, comfortable fall for long festive hours.${first.description ? `\n\n${first.description}` : ''}`,
+    `If classic elegance is your vibe, ${first.name || first.code} deserves a spot in your wardrobe. Smooth texture, radiant pallu sheen, and direct manufacturer pricing at ${formatINR(getSareePrice(first))}.${first.description ? `\n\n${first.description}` : ''}`,
+    `A true showstopper for weddings, poojas, and special gatherings — ${first.name || first.code} (${first.code}) pairs rich traditional motifs with an easy lightweight drape.${first.description ? `\n\n${first.description}` : ''}`,
+    `One shade that never goes out of style: ${first.name || first.code}. Complete with lustrous zari border detailing and a matching contrast blouse piece, ready to ship across India.${first.description ? `\n\n${first.description}` : ''}`,
+  ]
+
+  const ctas = [
+    'Which shade is your favourite? Comment its code below or tap the link to order!',
+    'Save this post for your next festive look — limited pieces ready per shade.',
+    'DM or WhatsApp us your saree code to book before your favourite shade sells out!',
+    'Tell us your top pick (1–10) in the comments! Bulk & single orders welcome.',
+    'Love a shade? Screenshot & WhatsApp us for instant booking assistance.',
+  ]
+
+  const heading = (
+    count === 1
+      ? singleHeadings[h % singleHeadings.length]
+      : multiHeadings[h % multiHeadings.length]
+  ).trim()
+
+  const intro =
+    count === 1
+      ? singleIntros[(h >> 3) % singleIntros.length]
+      : multiIntros[(h >> 3) % multiIntros.length]
+
+  const cta = ctas[(h >> 6) % ctas.length]
 
   const lines = selectedSarees.slice(0, 10).map((s) => {
     const price = formatINR(getSareePrice(s))
@@ -62,7 +165,7 @@ function buildAutoCaption(selectedSarees) {
   })
 
   const orderLink =
-    selectedSarees.length === 1
+    count === 1
       ? `https://www.ramyafashionsandproducts.in/?saree=${encodeURIComponent(first.code)}`
       : 'https://www.ramyafashionsandproducts.in'
 
@@ -71,15 +174,16 @@ function buildAutoCaption(selectedSarees) {
   return [
     heading,
     '',
-    seoIntro,
+    intro,
     '',
     ...lines,
     '',
+    cta,
     '🚚 Delivery in 5–7 working days across India',
     `🛍️ Order online: ${orderLink}`,
     `📲 WhatsApp enquiry: ${whatsapp}`,
     '',
-    pickSeoHashtags(selectedSarees),
+    pickSeoHashtags(selectedSarees, h >> 2),
   ].join('\n')
 }
 
@@ -94,6 +198,7 @@ export default function AdminSocialTab({ adminHeaders, flashNotice }) {
   const [postToFacebook, setPostToFacebook] = useState(true)
   const [caption, setCaption] = useState('')
   const [captionTouched, setCaptionTouched] = useState(false)
+  const [captionSeed, setCaptionSeed] = useState(0)
   const [posting, setPosting] = useState(false)
   const [postResult, setPostResult] = useState(null)
 
@@ -142,9 +247,9 @@ export default function AdminSocialTab({ adminHeaders, flashNotice }) {
 
   useEffect(() => {
     if (!captionTouched) {
-      setCaption(buildAutoCaption(selectedSarees))
+      setCaption(buildAutoCaption(selectedSarees, captionSeed))
     }
-  }, [selectedSarees, captionTouched])
+  }, [selectedSarees, captionTouched, captionSeed])
 
   const toggleCode = (code) => {
     setPostResult(null)
@@ -205,6 +310,7 @@ export default function AdminSocialTab({ adminHeaders, flashNotice }) {
         flashNotice?.('Published to social media!')
         setSelectedCodes([])
         setCaptionTouched(false)
+        setCaptionSeed((n) => n + 1)
       } else {
         flashNotice?.(data.error || 'Could not publish — check details below.')
       }
@@ -468,22 +574,38 @@ export default function AdminSocialTab({ adminHeaders, flashNotice }) {
 
           {/* Caption Editor */}
           <div>
-            <div className="mb-1 flex items-center justify-between">
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
               <label className="text-[11px] font-bold uppercase tracking-wider text-espresso-soft">
                 Caption
               </label>
-              {captionTouched && (
+              <div className="flex items-center gap-3">
                 <button
                   type="button"
+                  disabled={selectedSarees.length === 0}
                   onClick={() => {
+                    const nextSeed = captionSeed + 1
+                    setCaptionSeed(nextSeed)
                     setCaptionTouched(false)
-                    setCaption(buildAutoCaption(selectedSarees))
+                    setCaption(buildAutoCaption(selectedSarees, nextSeed))
                   }}
-                  className="text-[10px] font-bold text-emerald-silk underline"
+                  className="inline-flex items-center gap-1 rounded-full border border-emerald-silk/30 bg-emerald-soft/40 px-2.5 py-0.5 text-[10px] font-bold text-emerald-silk transition hover:bg-emerald-silk hover:text-ivory-pure disabled:opacity-40"
                 >
-                  Reset auto-caption
+                  <Sparkles className="h-3 w-3" />
+                  New Unique Caption
                 </button>
-              )}
+                {captionTouched && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCaptionTouched(false)
+                      setCaption(buildAutoCaption(selectedSarees, captionSeed))
+                    }}
+                    className="text-[10px] font-bold text-emerald-silk underline"
+                  >
+                    Reset auto-caption
+                  </button>
+                )}
+              </div>
             </div>
             <textarea
               rows={9}
