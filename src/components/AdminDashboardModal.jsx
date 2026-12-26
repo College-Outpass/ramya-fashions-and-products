@@ -84,6 +84,9 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
   const [uniqueVisitors, setUniqueVisitors] = useState(0)
   const [cloudRecent, setCloudRecent] = useState([])
   const [orders, setOrders] = useState([])
+  const [leads, setLeads] = useState([])
+  const [leadsTableMissing, setLeadsTableMissing] = useState(false)
+  const [leadsFilter, setLeadsFilter] = useState('unpaid') // 'unpaid' | 'all' | 'paid'
   const [reviewsList, setReviewsList] = useState([])
   const [reviewLinkCopied, setReviewLinkCopied] = useState(false)
   const [draftStock, setDraftStock] = useState({})
@@ -143,11 +146,12 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
     let list = readLocalOrders()
     const authHeaders = adminHeaders(keyOverride)
     try {
-      const [oRes, aRes, sRes, rRes] = await Promise.all([
+      const [oRes, aRes, sRes, rRes, lRes] = await Promise.all([
         fetch('/api/orders?all=1', { headers: authHeaders }),
         fetch('/api/analytics', { headers: authHeaders }),
         fetch('/api/stock'),
         fetch('/api/reviews?all=1', { headers: authHeaders }).catch(() => null),
+        fetch('/api/checkout-leads', { headers: authHeaders }).catch(() => null),
       ])
       if (oRes.status === 401 || aRes.status === 401) {
         setAuthed(false)
@@ -204,6 +208,13 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
         const rData = await rRes.json().catch(() => null)
         if (Array.isArray(rData?.reviews)) {
           setReviewsList(rData.reviews)
+        }
+      }
+      if (lRes && lRes.ok) {
+        const lData = await lRes.json().catch(() => null)
+        setLeadsTableMissing(Boolean(lData?.tableMissing))
+        if (Array.isArray(lData?.leads)) {
+          setLeads(lData.leads)
         }
       }
     } catch {
@@ -280,6 +291,74 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
     } catch {
       flashNotice('Network error deleting review')
     }
+  }
+
+  const handleDeleteLead = async (lead) => {
+    const ok = window.confirm(`Remove checkout lead for ${lead.customer_name} (${lead.order_ref})?`)
+    if (!ok) return
+    try {
+      const res = await fetch(
+        `/api/checkout-leads?order_ref=${encodeURIComponent(lead.order_ref)}`,
+        { method: 'DELETE', headers: adminHeaders() }
+      )
+      if (res.status === 401) {
+        flashNotice('Admin session expired — please sign in again.')
+        setAuthed(false)
+        return
+      }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        flashNotice(err.error || 'Could not delete lead')
+        return
+      }
+      setLeads((prev) => prev.filter((item) => item.order_ref !== lead.order_ref))
+      flashNotice('Checkout lead removed')
+    } catch {
+      flashNotice('Network error deleting lead')
+    }
+  }
+
+  const buildLeadFollowUpWhatsApp = (lead) => {
+    const digits = String(lead.customer_phone || '').replace(/\D/g, '').slice(-10)
+    const itemsText = Array.isArray(lead.items)
+      ? lead.items.map((it) => `${it.name} (${it.code}) × ${it.qty}`).join(', ')
+      : ''
+    const msg = [
+      `Hi ${lead.customer_name || 'there'}!`,
+      `This is Ramya Fashions and Products. We noticed you started checking out${itemsText ? ` for ${itemsText}` : ''} (Total: ${formatINR(lead.total || 0)}, Ref: ${lead.order_ref}).`,
+      `Let us know if you faced any issue with payment or have any questions — we're happy to help!`,
+    ].join('\n\n')
+    return `https://wa.me/91${digits}?text=${encodeURIComponent(msg)}`
+  }
+
+  const unpaidLeadsCount = leads.filter((l) => l.status !== 'paid').length
+  const filteredLeads = leads.filter((l) => {
+    if (leadsFilter === 'unpaid') return l.status !== 'paid'
+    if (leadsFilter === 'paid') return l.status === 'paid'
+    return true
+  })
+
+  const LEAD_STATUS_META = {
+    ready_to_pay: {
+      label: 'Ready to Pay',
+      className: 'bg-amber-100 text-amber-900',
+    },
+    razorpay_opened: {
+      label: 'Opened Razorpay',
+      className: 'bg-blue-100 text-blue-900',
+    },
+    dismissed: {
+      label: 'Closed Payment',
+      className: 'bg-orange-100 text-orange-900',
+    },
+    failed: {
+      label: 'Payment Failed',
+      className: 'bg-red-100 text-red-800',
+    },
+    paid: {
+      label: 'Paid',
+      className: 'bg-emerald-soft text-emerald-silk',
+    },
   }
 
   const handleAuth = async (e) => {
@@ -691,6 +770,7 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
               { id: 'analytics', label: 'Analytics', icon: BarChart3 },
               { id: 'finance', label: 'Sales & P&L', icon: TrendingUp },
               { id: 'orders', label: `Orders (${orders.length})`, icon: Package },
+              { id: 'leads', label: `Leads (${unpaidLeadsCount})`, icon: MapPin },
               { id: 'reviews', label: `Reviews (${reviewsList.length})`, icon: Star },
               { id: 'social', label: 'Social Post', icon: Share2 },
               { id: 'stock', label: 'Stock & Excel Upload', icon: Layers },
@@ -1112,6 +1192,164 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
                         </div>
                       </div>
                     ))
+                  )}
+                </div>
+              )}
+
+              {tab === 'leads' && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-zari/30 bg-ivory-pure p-5">
+                    <div>
+                      <h2 className="font-display text-2xl font-bold text-espresso">
+                        Checkout Leads (Entered Address &amp; Ready to Pay)
+                      </h2>
+                      <p className="mt-0.5 text-xs text-espresso-muted">
+                        Shows every shopper who filled their delivery details and clicked Pay Now —
+                        even if they closed Razorpay or payment failed.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { id: 'unpaid', label: `Not Paid Yet (${unpaidLeadsCount})` },
+                        { id: 'all', label: `All (${leads.length})` },
+                        { id: 'paid', label: `Paid (${leads.length - unpaidLeadsCount})` },
+                      ].map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => setLeadsFilter(f.id)}
+                          className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                            leadsFilter === f.id
+                              ? 'bg-emerald-silk text-ivory-pure'
+                              : 'border border-espresso/15 bg-ivory text-espresso-soft hover:text-espresso'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {leadsTableMissing && (
+                    <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950">
+                      <p className="font-bold">One-time Supabase setup needed</p>
+                      <p className="mt-1">
+                        The <code>public.checkout_leads</code> table hasn&apos;t been created yet.
+                        Run the updated <code>supabase/schema.sql</code> in your Supabase SQL
+                        Editor once to start capturing checkout leads automatically.
+                      </p>
+                    </div>
+                  )}
+
+                  {filteredLeads.length === 0 ? (
+                    <div className="rounded-3xl border border-espresso/10 bg-ivory-pure py-14 text-center">
+                      <p className="font-display text-2xl font-bold text-espresso">
+                        {leadsFilter === 'unpaid'
+                          ? 'No pending checkout leads yet'
+                          : 'No checkout leads found'}
+                      </p>
+                      <p className="mx-auto mt-1 max-w-md text-sm text-espresso-muted">
+                        Whenever a shopper enters their full delivery address and clicks Pay Now,
+                        their details and payment status will appear here in real time.
+                      </p>
+                    </div>
+                  ) : (
+                    filteredLeads.map((lead) => {
+                      const statusMeta =
+                        LEAD_STATUS_META[lead.status] || LEAD_STATUS_META.ready_to_pay
+                      const ts = lead.updated_at || lead.created_at
+                      const formattedTime = ts
+                        ? new Date(ts).toLocaleString('en-IN', {
+                            day: '2-digit',
+                            month: 'short',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })
+                        : ''
+                      return (
+                        <div
+                          key={lead.order_ref}
+                          className="rounded-3xl border border-zari/30 bg-ivory-pure p-5 shadow-sm"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-espresso/10 pb-3">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="price-num text-base font-bold text-espresso">
+                                  {lead.order_ref}
+                                </p>
+                                <span
+                                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${statusMeta.className}`}
+                                >
+                                  {statusMeta.label}
+                                </span>
+                                {formattedTime && (
+                                  <span className="text-[11px] text-espresso-muted">
+                                    {formattedTime}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-1 text-xs font-semibold text-espresso-soft">
+                                {lead.customer_name} · {lead.customer_phone}
+                                {lead.customer_email ? ` · ${lead.customer_email}` : ''}
+                              </p>
+                              <p className="text-xs text-espresso-muted">
+                                {lead.address}, {lead.city}, {lead.state} - {lead.pincode}
+                              </p>
+                              {lead.failure_reason && lead.status === 'failed' && (
+                                <p className="mt-1 text-[11px] font-medium text-red-700">
+                                  Reason: {lead.failure_reason}
+                                </p>
+                              )}
+                            </div>
+                            <div className="text-right">
+                              <p className="price-num text-lg font-extrabold text-emerald-silk">
+                                {formatINR(lead.total || 0)}
+                              </p>
+                              {lead.razorpay_order_id && (
+                                <p className="price-num text-[11px] text-espresso-muted">
+                                  {lead.razorpay_order_id}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          {Array.isArray(lead.items) && lead.items.length > 0 && (
+                            <div className="mt-3 flex flex-wrap gap-1.5">
+                              {lead.items.map((it, idx) => (
+                                <span
+                                  key={`${lead.order_ref}-it-${idx}`}
+                                  className="rounded-full border border-espresso/10 bg-ivory px-3 py-1 text-[11px] font-semibold text-espresso-soft"
+                                >
+                                  {it.name} ({it.code}) × {it.qty} · {formatINR((it.price || 0) * (it.qty || 1))}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+
+                          <div className="mt-4 flex flex-wrap gap-2">
+                            {lead.status !== 'paid' && lead.customer_phone && (
+                              <a
+                                href={buildLeadFollowUpWhatsApp(lead)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-silk px-5 py-2.5 text-xs font-bold text-ivory-pure hover:bg-emerald-deep"
+                              >
+                                <MessageCircle className="h-3.5 w-3.5 text-zari-bright" />
+                                Follow Up on WhatsApp
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteLead(lead)}
+                              className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-700 transition hover:bg-red-600 hover:text-white"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              Delete Lead
+                            </button>
+                          </div>
+                        </div>
+                      )
+                    })
                   )}
                 </div>
               )}

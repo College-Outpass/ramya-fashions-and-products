@@ -146,6 +146,32 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
     setNotConfigured(false)
     setLoading(true)
 
+    // Save checkout intent lead (address + bag) immediately so owner can follow up if payment isn't completed
+    fetch('/api/checkout-leads', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        order_ref: orderRef,
+        customer_name: form.name.trim(),
+        customer_phone: cleanPhone,
+        customer_email: cleanEmail,
+        address: form.address.trim(),
+        city: form.city.trim(),
+        state: form.state.trim(),
+        pincode: form.pincode.trim(),
+        items: items.map((i) => ({
+          code: i.saree.code,
+          name: i.saree.name,
+          qty: i.qty,
+          price: getSareePrice(i.saree),
+        })),
+        subtotal,
+        shipping,
+        total: grandTotal,
+        status: 'ready_to_pay',
+      }),
+    }).catch(() => {})
+
     try {
       const sdkLoaded = await loadRazorpayScript()
       if (!sdkLoaded) {
@@ -174,6 +200,16 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
         setLoading(false)
         return setError(orderData?.error || 'Could not start Razorpay payment.')
       }
+
+      fetch('/api/checkout-leads', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          order_ref: orderRef,
+          status: 'razorpay_opened',
+          razorpay_order_id: orderData.orderId || '',
+        }),
+      }).catch(() => {})
 
       const rzp = new window.Razorpay({
         key: orderData.keyId,
@@ -256,6 +292,16 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
                 body: JSON.stringify(verifiedOrder),
               }).catch(() => {})
 
+              fetch('/api/checkout-leads', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  order_ref: orderRef,
+                  status: 'paid',
+                  razorpay_order_id: verifyData.orderId || orderData.orderId || '',
+                }),
+              }).catch(() => {})
+
               // Auto-send branded confirmation receipt email to customer & owner copy
               fetch('/api/send-email', {
                 method: 'POST',
@@ -284,13 +330,26 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
           }
         },
         modal: {
-          ondismiss: () => setLoading(false),
+          ondismiss: () => {
+            setLoading(false)
+            fetch('/api/checkout-leads', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ order_ref: orderRef, status: 'dismissed' }),
+            }).catch(() => {})
+          },
         },
       })
 
       rzp.on('payment.failed', (resp) => {
         setLoading(false)
-        setError(resp?.error?.description || 'Payment failed or cancelled. Please try again.')
+        const desc = resp?.error?.description || 'Payment failed or cancelled. Please try again.'
+        fetch('/api/checkout-leads', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ order_ref: orderRef, status: 'failed', failure_reason: desc }),
+        }).catch(() => {})
+        setError(desc)
       })
 
       rzp.open()
