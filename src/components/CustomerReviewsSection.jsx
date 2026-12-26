@@ -8,6 +8,7 @@ import { useHorizontalScroll } from '../utils/useHorizontalScroll'
  */
 export default function CustomerReviewsSection({ reviews = [], loading = false, onWriteReview }) {
   const [zoomPhoto, setZoomPhoto] = useState(null)
+  const [brokenIds, setBrokenIds] = useState({})
   const railRef = useHorizontalScroll()
 
   const avgRating =
@@ -97,7 +98,7 @@ export default function CustomerReviewsSection({ reviews = [], loading = false, 
               >
                 <div>
                   {/* Photo (if uploaded) */}
-                  {rev.photo_data && (
+                  {rev.photo_data && !brokenIds[rev.id] && (
                     <button
                       type="button"
                       onClick={() => setZoomPhoto({ src: rev.photo_data, name: rev.customer_name })}
@@ -108,7 +109,10 @@ export default function CustomerReviewsSection({ reviews = [], loading = false, 
                         src={rev.photo_data}
                         alt={`Saree review by ${rev.customer_name}`}
                         loading="lazy"
-                        className="h-44 w-full object-cover transition duration-500 hover:scale-105"
+                        onError={() =>
+                          setBrokenIds((prev) => ({ ...prev, [rev.id]: true }))
+                        }
+                        className="h-52 w-full object-cover object-center transition duration-500 hover:scale-105"
                       />
                     </button>
                   )}

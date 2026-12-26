@@ -585,15 +585,6 @@ export default function App() {
       />
 
       {/* ============================================
-          CUSTOMER REVIEWS (With Photos)
-      ============================================= */}
-      <CustomerReviewsSection
-        reviews={reviews}
-        loading={reviewsLoading}
-        onWriteReview={() => setReviewModalOpen(true)}
-      />
-
-      {/* ============================================
           SCROLLING MARQUEE STRIP
       ============================================= */}
       <div className="overflow-hidden border-y border-zari/30 bg-espresso py-3.5 text-ivory-pure">
@@ -1283,6 +1274,15 @@ export default function App() {
           )}
         </div>
       </section>
+
+      {/* ============================================
+          CUSTOMER REVIEWS (Below Categories)
+      ============================================= */}
+      <CustomerReviewsSection
+        reviews={reviews}
+        loading={reviewsLoading}
+        onWriteReview={() => setReviewModalOpen(true)}
+      />
 
       {/* ============================================
           SECTION 5: CRAFT STORY — DEEP ESPRESSO & BRONZE ZARI SILK

@@ -3,39 +3,103 @@ import { X, Star, Camera, CheckCircle2, Trash2, Loader2, Heart } from 'lucide-re
 import { STORE_CONFIG, COLLECTIONS } from '../data/sarees'
 
 /**
- * Compresses any uploaded phone photo in the browser to a crisp JPEG (~900px max, q=0.72)
- * so uploads stay fast on mobile data and store cleanly without needing a separate bucket.
+ * Detects whether a canvas rendered as a solid black / blank frame
+ * (a known mobile browser bug when drawing an undecoded or oversized image).
  */
-function compressImage(file) {
+function isCanvasAllBlack(canvas) {
+  try {
+    const probe = document.createElement('canvas')
+    probe.width = 16
+    probe.height = 16
+    const pCtx = probe.getContext('2d')
+    if (!pCtx) return false
+    pCtx.drawImage(canvas, 0, 0, 16, 16)
+    const { data } = pCtx.getImageData(0, 0, 16, 16)
+    let nonBlack = 0
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] > 8 || data[i + 1] > 8 || data[i + 2] > 8) {
+        nonBlack++
+      }
+    }
+    return nonBlack === 0
+  } catch {
+    return false
+  }
+}
+
+function drawToJpeg(source, srcWidth, srcHeight, maxSide = 900, quality = 0.78) {
+  let width = srcWidth
+  let height = srcHeight
+  if (width > maxSide || height > maxSide) {
+    if (width >= height) {
+      height = Math.round((height * maxSide) / width)
+      width = maxSide
+    } else {
+      width = Math.round((width * maxSide) / height)
+      height = maxSide
+    }
+  }
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, width)
+  canvas.height = Math.max(1, height)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas unavailable')
+  // Fill with white so transparent PNG/WebP areas never turn solid black in JPEG
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height)
+  if (isCanvasAllBlack(canvas)) {
+    throw new Error('Rendered image was blank/black')
+  }
+  return canvas.toDataURL('image/jpeg', quality)
+}
+
+function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
-    reader.onload = () => {
-      const img = new Image()
-      img.onload = () => {
-        const maxSide = 900
-        let { width, height } = img
-        if (width > maxSide || height > maxSide) {
-          if (width >= height) {
-            height = Math.round((height * maxSide) / width)
-            width = maxSide
-          } else {
-            width = Math.round((width * maxSide) / height)
-            height = maxSide
-          }
-        }
-        const canvas = document.createElement('canvas')
-        canvas.width = width
-        canvas.height = height
-        const ctx = canvas.getContext('2d')
-        ctx.drawImage(img, 0, 0, width, height)
-        resolve(canvas.toDataURL('image/jpeg', 0.72))
-      }
-      img.onerror = () => reject(new Error('Could not read image.'))
-      img.src = reader.result
-    }
+    reader.onload = () => resolve(reader.result)
     reader.onerror = () => reject(new Error('Could not open file.'))
     reader.readAsDataURL(file)
   })
+}
+
+async function compressImage(file) {
+  // 1) Modern path: createImageBitmap respects EXIF orientation & decodes off-main-thread
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+      try {
+        return drawToJpeg(bitmap, bitmap.width, bitmap.height)
+      } finally {
+        bitmap.close?.()
+      }
+    } catch {
+      // Fall through to HTMLImageElement path
+    }
+  }
+
+  // 2) Fallback path: object URL + explicit img.decode() before canvas drawImage
+  const objectUrl = URL.createObjectURL(file)
+  try {
+    const img = new Image()
+    img.src = objectUrl
+    await new Promise((resolve, reject) => {
+      img.onload = resolve
+      img.onerror = () => reject(new Error('Could not read image.'))
+    })
+    if (typeof img.decode === 'function') {
+      await img.decode().catch(() => {})
+    }
+    return drawToJpeg(img, img.naturalWidth || img.width, img.naturalHeight || img.height)
+  } catch {
+    // 3) Last resort: if the raw file is small enough for our API limit, use it directly
+    if (file.size <= 1_250_000) {
+      return readFileAsDataUrl(file)
+    }
+    throw new Error('Could not process that photo. Please try a JPG/PNG screenshot or smaller photo.')
+  } finally {
+    URL.revokeObjectURL(objectUrl)
+  }
 }
 
 export default function ReviewSubmitModal({ isOpen, onClose, onReviewSubmitted }) {
