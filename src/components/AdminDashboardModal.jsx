@@ -25,6 +25,10 @@ import {
   TrendingUp,
   ExternalLink,
   Search,
+  Star,
+  Copy,
+  Check,
+  EyeOff,
 } from 'lucide-react'
 import AdminFinanceTab from './AdminFinanceTab'
 import { COLLECTIONS, SAREE_SHADES, formatINR, getSareePrice } from '../data/sarees'
@@ -46,6 +50,7 @@ import {
 
 const DEFAULT_ADMIN_PASS = import.meta.env.VITE_ADMIN_PASSWORD || 'ramya2026'
 const ADMIN_SESSION_KEY = 'rf_admin_key_session_v1'
+const REVIEW_SHARE_URL = 'https://www.ramyafashionsandproducts.in/review'
 
 const EVENT_LABELS = {
   page_view: 'Visited website',
@@ -77,6 +82,8 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
   const [uniqueVisitors, setUniqueVisitors] = useState(0)
   const [cloudRecent, setCloudRecent] = useState([])
   const [orders, setOrders] = useState([])
+  const [reviewsList, setReviewsList] = useState([])
+  const [reviewLinkCopied, setReviewLinkCopied] = useState(false)
   const [draftStock, setDraftStock] = useState({})
   const [loading, setLoading] = useState(false)
   const [savedNotice, setSavedNotice] = useState('')
@@ -134,10 +141,11 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
     let list = readLocalOrders()
     const authHeaders = adminHeaders(keyOverride)
     try {
-      const [oRes, aRes, sRes] = await Promise.all([
+      const [oRes, aRes, sRes, rRes] = await Promise.all([
         fetch('/api/orders?all=1', { headers: authHeaders }),
         fetch('/api/analytics', { headers: authHeaders }),
         fetch('/api/stock'),
+        fetch('/api/reviews?all=1', { headers: authHeaders }).catch(() => null),
       ])
       if (oRes.status === 401 || aRes.status === 401) {
         setAuthed(false)
@@ -190,6 +198,12 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
           onStockChange?.(sData.stockMap)
         }
       }
+      if (rRes && rRes.ok) {
+        const rData = await rRes.json().catch(() => null)
+        if (Array.isArray(rData?.reviews)) {
+          setReviewsList(rData.reviews)
+        }
+      }
     } catch {
       // gracefully keep local state
     }
@@ -202,6 +216,68 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
   const flashNotice = (msg) => {
     setSavedNotice(msg)
     setTimeout(() => setSavedNotice(''), 3000)
+  }
+
+  const handleCopyReviewLink = async () => {
+    try {
+      await navigator.clipboard.writeText(REVIEW_SHARE_URL)
+      setReviewLinkCopied(true)
+      flashNotice('Review link copied!')
+      setTimeout(() => setReviewLinkCopied(false), 2500)
+    } catch {
+      flashNotice(REVIEW_SHARE_URL)
+    }
+  }
+
+  const handleToggleReview = async (rev) => {
+    const nextApproved = rev.approved === false
+    try {
+      const res = await fetch('/api/reviews', {
+        method: 'PATCH',
+        headers: adminHeaders(undefined, true),
+        body: JSON.stringify({ id: rev.id, approved: nextApproved }),
+      })
+      if (res.status === 401) {
+        flashNotice('Admin session expired — please sign in again.')
+        setAuthed(false)
+        return
+      }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        flashNotice(err.error || 'Could not update review')
+        return
+      }
+      setReviewsList((prev) =>
+        prev.map((item) => (item.id === rev.id ? { ...item, approved: nextApproved } : item))
+      )
+      flashNotice(nextApproved ? 'Review is now live on storefront' : 'Review hidden from storefront')
+    } catch {
+      flashNotice('Network error updating review')
+    }
+  }
+
+  const handleDeleteReview = async (id) => {
+    if (!window.confirm('Delete this customer review permanently?')) return
+    try {
+      const res = await fetch(`/api/reviews?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: adminHeaders(),
+      })
+      if (res.status === 401) {
+        flashNotice('Admin session expired — please sign in again.')
+        setAuthed(false)
+        return
+      }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        flashNotice(err.error || 'Could not delete review')
+        return
+      }
+      setReviewsList((prev) => prev.filter((item) => item.id !== id))
+      flashNotice('Review deleted')
+    } catch {
+      flashNotice('Network error deleting review')
+    }
   }
 
   const handleAuth = async (e) => {
@@ -613,6 +689,7 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
               { id: 'analytics', label: 'Analytics', icon: BarChart3 },
               { id: 'finance', label: 'Sales & P&L', icon: TrendingUp },
               { id: 'orders', label: `Orders (${orders.length})`, icon: Package },
+              { id: 'reviews', label: `Reviews (${reviewsList.length})`, icon: Star },
               { id: 'stock', label: 'Stock & Excel Upload', icon: Layers },
             ].map((t) => {
               const Icon = t.icon
@@ -1270,6 +1347,201 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
                       )
                     })}
                   </div>
+                </div>
+              )}
+
+              {tab === 'reviews' && (
+                <div className="space-y-6">
+                  {/* Shareable Review Link Card */}
+                  <section className="rounded-3xl border border-zari/30 bg-gradient-to-br from-ivory-pure via-ivory-warm to-emerald-soft/20 p-5 shadow-sm sm:p-6">
+                    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                      <div>
+                        <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-zari-deep">
+                          <Star className="h-3.5 w-3.5 fill-zari text-zari" />
+                          Shareable Customer Review Link
+                        </p>
+                        <h3 className="mt-1 font-display text-2xl font-bold text-espresso">
+                          Collect Photo Reviews on WhatsApp
+                        </h3>
+                        <p className="mt-1 max-w-2xl text-xs text-espresso-soft">
+                          Share this link with friends and past buyers. Reviews with photos appear directly below the Categories slider on your homepage.
+                        </p>
+                        <code className="mt-3 inline-block rounded-xl border border-espresso/15 bg-ivory-pure px-3 py-1.5 text-xs font-semibold text-emerald-silk">
+                          {REVIEW_SHARE_URL}
+                        </code>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={handleCopyReviewLink}
+                          className="inline-flex items-center gap-2 rounded-full bg-emerald-silk px-5 py-2.5 text-xs font-bold text-ivory-pure shadow-md transition hover:bg-emerald-deep"
+                        >
+                          {reviewLinkCopied ? (
+                            <>
+                              <Check className="h-3.5 w-3.5" />
+                              Copied!
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
+                              Copy Review Link
+                            </>
+                          )}
+                        </button>
+                        <a
+                          href={`https://wa.me/?text=${encodeURIComponent(
+                            `Vanakkam! Thank you for purchasing a saree from Ramya Fashions & Products. We would love to hear your feedback — please share a quick review and photo here: ${REVIEW_SHARE_URL}`
+                          )}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-2 rounded-full border border-emerald-silk/30 bg-ivory-pure px-5 py-2.5 text-xs font-bold text-emerald-silk transition hover:bg-emerald-soft"
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" />
+                          Share on WhatsApp
+                        </a>
+                      </div>
+                    </div>
+                  </section>
+
+                  {/* Reviews Moderation List */}
+                  <section className="rounded-3xl border border-espresso/10 bg-ivory-pure p-5 shadow-sm sm:p-6">
+                    <div className="mb-4 flex items-center justify-between">
+                      <h3 className="font-display text-xl font-bold text-espresso">
+                        Submitted Reviews ({reviewsList.length})
+                      </h3>
+                      <span className="text-xs font-semibold text-espresso-soft">
+                        {reviewsList.filter((r) => r.approved !== false).length} live ·{' '}
+                        {reviewsList.filter((r) => r.approved === false).length} hidden
+                      </span>
+                    </div>
+
+                    {reviewsList.length === 0 ? (
+                      <div className="rounded-2xl border border-dashed border-espresso/15 bg-ivory-warm/60 px-6 py-12 text-center">
+                        <Star className="mx-auto h-8 w-8 text-zari/70" />
+                        <p className="mt-3 text-sm font-semibold text-espresso">
+                          No customer reviews yet
+                        </p>
+                        <p className="mt-1 text-xs text-espresso-soft">
+                          Copy the review link above and send it to your customers to start collecting photo reviews.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="grid gap-4 md:grid-cols-2">
+                        {reviewsList.map((rev) => {
+                          const isLive = rev.approved !== false
+                          return (
+                            <article
+                              key={rev.id}
+                              className={`flex flex-col justify-between gap-4 rounded-2xl border p-4 transition ${
+                                isLive
+                                  ? 'border-espresso/10 bg-ivory-warm/40'
+                                  : 'border-amber-300/70 bg-amber-50/40 opacity-85'
+                              }`}
+                            >
+                              <div className="flex gap-3.5">
+                                {rev.photo_data && (
+                                  <a
+                                    href={rev.photo_data}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="h-24 w-20 shrink-0 overflow-hidden rounded-xl border border-espresso/10 bg-ivory-pure"
+                                    title="Open full photo"
+                                  >
+                                    <img
+                                      src={rev.photo_data}
+                                      alt={`Review by ${rev.customer_name}`}
+                                      className="h-full w-full object-cover"
+                                    />
+                                  </a>
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                      <p className="truncate text-sm font-bold text-espresso">
+                                        {rev.customer_name}
+                                      </p>
+                                      <p className="text-[11px] text-espresso-soft">
+                                        {[rev.city, rev.collection_name].filter(Boolean).join(' · ') ||
+                                          'Verified Buyer'}
+                                      </p>
+                                    </div>
+                                    <span
+                                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                                        isLive
+                                          ? 'bg-emerald-soft text-emerald-silk'
+                                          : 'bg-amber-100 text-amber-800'
+                                      }`}
+                                    >
+                                      {isLive ? 'Live' : 'Hidden'}
+                                    </span>
+                                  </div>
+
+                                  <div className="mt-1.5 flex items-center gap-0.5">
+                                    {[1, 2, 3, 4, 5].map((n) => (
+                                      <Star
+                                        key={n}
+                                        className={`h-3.5 w-3.5 ${
+                                          n <= (Number(rev.rating) || 5)
+                                            ? 'fill-zari text-zari'
+                                            : 'text-espresso/20'
+                                        }`}
+                                      />
+                                    ))}
+                                    {rev.created_at && (
+                                      <span className="ml-2 text-[10px] text-espresso-soft">
+                                        {new Date(rev.created_at).toLocaleDateString('en-IN', {
+                                          day: 'numeric',
+                                          month: 'short',
+                                          year: 'numeric',
+                                        })}
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-espresso/90">
+                                    {rev.comment}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center justify-end gap-2 border-t border-espresso/10 pt-3">
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleReview(rev)}
+                                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition ${
+                                    isLive
+                                      ? 'border border-amber-300 bg-ivory-pure text-amber-800 hover:bg-amber-50'
+                                      : 'bg-emerald-silk text-ivory-pure hover:bg-emerald-deep'
+                                  }`}
+                                >
+                                  {isLive ? (
+                                    <>
+                                      <EyeOff className="h-3 w-3" />
+                                      Hide
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Eye className="h-3 w-3" />
+                                      Show
+                                    </>
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteReview(rev.id)}
+                                  className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-ivory-pure px-3.5 py-1.5 text-[11px] font-bold text-rose-700 transition hover:bg-rose-50"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                  Delete
+                                </button>
+                              </div>
+                            </article>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </section>
                 </div>
               )}
             </div>

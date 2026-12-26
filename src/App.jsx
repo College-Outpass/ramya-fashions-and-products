@@ -37,6 +37,8 @@ import PolicyModal from './components/PolicyModal'
 import WhatsAppChatbot from './components/WhatsAppChatbot'
 import CustomerAccountModal, { getActiveCustomer } from './components/CustomerAccountModal'
 import CustomerTrustSection from './components/CustomerTrustSection'
+import CustomerReviewsSection from './components/CustomerReviewsSection'
+import ReviewSubmitModal from './components/ReviewSubmitModal'
 import { useHorizontalScroll } from './utils/useHorizontalScroll'
 import { trackEvent } from './utils/analytics'
 
@@ -106,6 +108,9 @@ export default function App() {
   const [compareSide, setCompareSide] = useState('draped')
   const [scrollY, setScrollY] = useState(0)
   const [stockMap, setStockMap] = useState({})
+  const [reviews, setReviews] = useState([])
+  const [reviewsLoading, setReviewsLoading] = useState(true)
+  const [reviewModalOpen, setReviewModalOpen] = useState(false)
 
   // Merge live cloud stock overrides into catalog
   const liveSarees = useMemo(
@@ -122,16 +127,22 @@ export default function App() {
     [liveSarees, selectedSaree.id]
   )
 
-  // Support direct /admin OR #admin bookmark URL + load live stock from /api/stock
+  // Support direct /admin, #admin, /review, #review, ?review=1 + load live stock & reviews
   useEffect(() => {
-    const checkAdminRoute = () => {
-      if (window.location.hash === '#admin' || window.location.pathname === '/admin') {
+    const checkSpecialRoutes = () => {
+      const path = window.location.pathname
+      const hash = window.location.hash
+      const params = new URLSearchParams(window.location.search)
+      if (hash === '#admin' || path === '/admin') {
         setAdminOpen(true)
       }
+      if (hash === '#review' || path === '/review' || params.get('review') === '1') {
+        setReviewModalOpen(true)
+      }
     }
-    checkAdminRoute()
-    window.addEventListener('hashchange', checkAdminRoute)
-    window.addEventListener('popstate', checkAdminRoute)
+    checkSpecialRoutes()
+    window.addEventListener('hashchange', checkSpecialRoutes)
+    window.addEventListener('popstate', checkSpecialRoutes)
 
     fetch('/api/stock')
       .then((r) => (r.ok ? r.json() : null))
@@ -142,9 +153,19 @@ export default function App() {
       })
       .catch(() => {})
 
+    fetch('/api/reviews')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.reviews)) {
+          setReviews(data.reviews)
+        }
+      })
+      .catch(() => {})
+      .finally(() => setReviewsLoading(false))
+
     return () => {
-      window.removeEventListener('hashchange', checkAdminRoute)
-      window.removeEventListener('popstate', checkAdminRoute)
+      window.removeEventListener('hashchange', checkSpecialRoutes)
+      window.removeEventListener('popstate', checkSpecialRoutes)
     }
   }, [])
 
@@ -561,6 +582,15 @@ export default function App() {
       <CategorySlider
         onComingSoon={(name) => showToast(`${name} — coming soon! Follow us on Instagram.`)}
         onSelectCategory={(collectionId) => openCollection(collectionId)}
+      />
+
+      {/* ============================================
+          CUSTOMER REVIEWS (With Photos)
+      ============================================= */}
+      <CustomerReviewsSection
+        reviews={reviews}
+        loading={reviewsLoading}
+        onWriteReview={() => setReviewModalOpen(true)}
       />
 
       {/* ============================================
@@ -1610,6 +1640,25 @@ export default function App() {
         isOpen={trackingOpen}
         onClose={() => setTrackingOpen(false)}
         onAuthChange={setCustomer}
+      />
+
+      <ReviewSubmitModal
+        isOpen={reviewModalOpen}
+        onClose={() => {
+          setReviewModalOpen(false)
+          const params = new URLSearchParams(window.location.search)
+          if (
+            window.location.hash === '#review' ||
+            window.location.pathname === '/review' ||
+            params.get('review') === '1'
+          ) {
+            window.history.replaceState(null, '', '/')
+          }
+        }}
+        onReviewSubmitted={(rev) => {
+          setReviews((prev) => [rev, ...prev])
+          showToast('Thank you! Your review is now live.')
+        }}
       />
 
       {adminOpen && (

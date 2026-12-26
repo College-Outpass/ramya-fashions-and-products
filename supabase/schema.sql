@@ -84,3 +84,25 @@ grant all on table public.admin_settings to service_role;
 drop policy if exists "allow_service_admin_settings" on public.admin_settings;
 create policy "allow_service_admin_settings" on public.admin_settings
   for all to service_role using (true) with check (true);
+
+-- Customer Reviews with optional photo upload (compressed data URL)
+create table if not exists public.reviews (
+  id uuid primary key default gen_random_uuid(),
+  customer_name text not null,
+  city text default '',
+  collection_name text default '',
+  rating integer not null default 5 check (rating >= 1 and rating <= 5),
+  comment text not null,
+  photo_data text default '',
+  approved boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_reviews_created on public.reviews (created_at desc);
+
+alter table public.reviews enable row level security;
+grant all on table public.reviews to service_role;
+grant select, insert on table public.reviews to anon, authenticated;
+
+drop policy if exists "allow_all_reviews" on public.reviews;
+create policy "allow_all_reviews" on public.reviews for all using (true) with check (true);
