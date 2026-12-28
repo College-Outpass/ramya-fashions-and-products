@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { Star, PenLine, X, BadgeCheck } from 'lucide-react'
 import { useHorizontalScroll } from '../utils/useHorizontalScroll'
 
@@ -10,6 +11,50 @@ export default function CustomerReviewsSection({ reviews = [], loading = false, 
   const [zoomPhoto, setZoomPhoto] = useState(null)
   const [brokenIds, setBrokenIds] = useState({})
   const railRef = useHorizontalScroll()
+  const pushedHistoryRef = useRef(false)
+
+  const openZoomPhoto = (photo) => {
+    setZoomPhoto(photo)
+    try {
+      window.history.pushState({ ...(window.history.state || {}), rfReviewPhoto: true }, '')
+      pushedHistoryRef.current = true
+    } catch {
+      pushedHistoryRef.current = false
+    }
+  }
+
+  const closeZoomPhoto = () => {
+    if (pushedHistoryRef.current) {
+      pushedHistoryRef.current = false
+      window.history.back()
+    } else {
+      setZoomPhoto(null)
+    }
+  }
+
+  useEffect(() => {
+    if (!zoomPhoto) return undefined
+
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    const handlePopState = () => {
+      pushedHistoryRef.current = false
+      setZoomPhoto(null)
+    }
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') closeZoomPhoto()
+    }
+
+    window.addEventListener('popstate', handlePopState)
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('popstate', handlePopState)
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [zoomPhoto])
 
   const avgRating =
     reviews.length > 0
@@ -101,7 +146,7 @@ export default function CustomerReviewsSection({ reviews = [], loading = false, 
                   {rev.photo_data && !brokenIds[rev.id] && (
                     <button
                       type="button"
-                      onClick={() => setZoomPhoto({ src: rev.photo_data, name: rev.customer_name })}
+                      onClick={() => openZoomPhoto({ src: rev.photo_data, name: rev.customer_name })}
                       className="mb-3 block w-full overflow-hidden rounded-2xl bg-ivory-warm"
                       aria-label={`View photo from ${rev.customer_name}`}
                     >
@@ -109,6 +154,7 @@ export default function CustomerReviewsSection({ reviews = [], loading = false, 
                         src={rev.photo_data}
                         alt={`Saree review by ${rev.customer_name}`}
                         loading="lazy"
+                        decoding="async"
                         onError={() =>
                           setBrokenIds((prev) => ({ ...prev, [rev.id]: true }))
                         }
@@ -170,27 +216,38 @@ export default function CustomerReviewsSection({ reviews = [], loading = false, 
         )}
       </div>
 
-      {/* Full-size Photo Lightbox */}
-      {zoomPhoto && (
-        <div
-          className="fixed inset-0 z-[98] flex items-center justify-center bg-espresso-deep/85 p-4 backdrop-blur-md"
-          onClick={() => setZoomPhoto(null)}
-        >
-          <button
-            type="button"
-            onClick={() => setZoomPhoto(null)}
-            className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-ivory-pure text-espresso shadow-lg"
-            aria-label="Close photo"
+      {/* Full-size Photo Lightbox (rendered in a portal without heavy backdrop-blur to avoid mobile Chrome GPU crashes) */}
+      {zoomPhoto &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Photo review by ${zoomPhoto.name}`}
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/90 p-4"
+            onClick={closeZoomPhoto}
           >
-            <X className="h-5 w-5" />
-          </button>
-          <img
-            src={zoomPhoto.src}
-            alt={`Review by ${zoomPhoto.name}`}
-            className="max-h-[85vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl"
-          />
-        </div>
-      )}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                closeZoomPhoto()
+              }}
+              className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-ivory-pure text-espresso shadow-lg"
+              aria-label="Close photo"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <img
+              src={zoomPhoto.src}
+              alt={`Review by ${zoomPhoto.name}`}
+              decoding="async"
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[85dvh] max-w-[92vw] rounded-2xl object-contain shadow-2xl"
+            />
+          </div>,
+          document.body
+        )}
     </section>
   )
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, lazy, Suspense } from 'react'
+import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -126,6 +126,89 @@ export default function App() {
     () => liveSarees.find((s) => s.id === selectedSaree.id) || liveSarees[0],
     [liveSarees, selectedSaree.id]
   )
+
+  // Keep browser history synced with active collection & modals so mobile Back navigates back instead of closing Chrome
+  const historyReadyRef = useRef(false)
+  const restoringFromHistoryRef = useRef(false)
+  const lastSnapKeyRef = useRef('')
+  const liveSareesRef = useRef(liveSarees)
+  liveSareesRef.current = liveSarees
+
+  useEffect(() => {
+    const snap = {
+      activeCollection,
+      lightboxId: lightboxSaree?.id || null,
+      bagOpen,
+      wishlistOpen,
+      checkoutOpen,
+      trackingOpen,
+      policyTab,
+      reviewModalOpen,
+      adminOpen,
+    }
+    const snapKey = JSON.stringify(snap)
+
+    if (!historyReadyRef.current) {
+      historyReadyRef.current = true
+      lastSnapKeyRef.current = snapKey
+      try {
+        window.history.replaceState({ ...(window.history.state || {}), rfSnap: snap }, '')
+      } catch {
+        // ignore history API restriction
+      }
+      return
+    }
+
+    if (restoringFromHistoryRef.current) {
+      restoringFromHistoryRef.current = false
+      lastSnapKeyRef.current = snapKey
+      return
+    }
+
+    if (snapKey === lastSnapKeyRef.current) return
+    lastSnapKeyRef.current = snapKey
+    try {
+      window.history.pushState({ ...(window.history.state || {}), rfSnap: snap }, '')
+    } catch {
+      // ignore history API restriction
+    }
+  }, [
+    activeCollection,
+    lightboxSaree,
+    bagOpen,
+    wishlistOpen,
+    checkoutOpen,
+    trackingOpen,
+    policyTab,
+    reviewModalOpen,
+    adminOpen,
+  ])
+
+  useEffect(() => {
+    const onPopState = (e) => {
+      const snap = e.state?.rfSnap
+      if (!snap) return
+      const snapKey = JSON.stringify(snap)
+      if (snapKey === lastSnapKeyRef.current) return
+      restoringFromHistoryRef.current = true
+      lastSnapKeyRef.current = snapKey
+      setActiveCollection(snap.activeCollection || null)
+      setLightboxSaree(
+        snap.lightboxId
+          ? liveSareesRef.current.find((s) => s.id === snap.lightboxId) || null
+          : null
+      )
+      setBagOpen(Boolean(snap.bagOpen))
+      setWishlistOpen(Boolean(snap.wishlistOpen))
+      setCheckoutOpen(Boolean(snap.checkoutOpen))
+      setTrackingOpen(Boolean(snap.trackingOpen))
+      setPolicyTab(snap.policyTab || null)
+      setReviewModalOpen(Boolean(snap.reviewModalOpen))
+      setAdminOpen(Boolean(snap.adminOpen))
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
 
   // Support direct /admin, #admin, /review, #review, ?review=1 + load live stock & reviews
   useEffect(() => {
