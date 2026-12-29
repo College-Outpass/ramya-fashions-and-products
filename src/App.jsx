@@ -639,6 +639,13 @@ export default function App() {
                 <ArrowRight className="h-4 w-4 text-zari-bright" />
               </button>
               <a
+                href="#products-3d"
+                className="inline-flex items-center gap-2 rounded-full border-2 border-zari bg-zari-soft/85 px-7 py-4 text-xs font-bold uppercase tracking-[0.18em] text-espresso shadow-md shadow-zari/15 transition hover:scale-[1.03] hover:bg-zari hover:text-espresso-deep"
+              >
+                Explore 3D Products
+                <ArrowRight className="h-4 w-4" />
+              </a>
+              <a
                 href="#shade-studio"
                 className="inline-flex items-center gap-2 rounded-full border-2 border-espresso/80 bg-ivory-pure/70 px-7 py-4 text-xs font-bold uppercase tracking-[0.18em] text-espresso backdrop-blur-sm transition hover:bg-espresso hover:text-ivory-pure"
               >
