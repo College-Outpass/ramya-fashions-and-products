@@ -18,26 +18,12 @@ import { formatINR, buildWhatsAppUrl } from '../data/sarees'
 
 const PRODUCTS_3D = Array.isArray(auto3d?.products) ? auto3d.products : []
 
-function hasRealDimension(val) {
-  if (!val) return false
-  return !String(val).toLowerCase().includes('update via')
-}
-
 function getDiscountPct(mrp, offer) {
   if (!mrp || mrp <= offer) return 0
   return Math.round(((mrp - offer) / mrp) * 100)
 }
 
-function formatCompactDims(dims = {}) {
-  const parts = []
-  if (hasRealDimension(dims.height)) parts.push(`H: ${dims.height}`)
-  if (hasRealDimension(dims.width)) parts.push(`W: ${dims.width}`)
-  if (hasRealDimension(dims.depth)) parts.push(`D: ${dims.depth}`)
-  if (hasRealDimension(dims.weight)) parts.push(`Wt: ${dims.weight}`)
-  return parts.length > 0 ? parts.join(' · ') : 'Custom dimensions on request'
-}
-
-export default function Products3DSection({ onAddToBag, onBuyNow }) {
+export default function Products3DSection({ onAddToBag, onAddToBagAndOpen, onBuyNow }) {
   const [activeProduct, setActiveProduct] = useState(null)
   const [mediaIndex, setMediaIndex] = useState(0)
   const pushedHistoryRef = useRef(false)
@@ -138,7 +124,6 @@ export default function Products3DSection({ onAddToBag, onBuyNow }) {
           {PRODUCTS_3D.map((product) => {
             const discount = getDiscountPct(product.mrp, product.offerPrice)
             const hasVideo = Array.isArray(product.videos) && product.videos.length > 0
-            const dimsText = formatCompactDims(product.dimensions)
 
             return (
               <article
@@ -197,12 +182,6 @@ export default function Products3DSection({ onAddToBag, onBuyNow }) {
                   <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-espresso-muted">
                     {product.shortDescription}
                   </p>
-
-                  {/* Compact Dimensions Indicator */}
-                  <div className="mt-3 flex items-center gap-1.5 rounded-xl border border-espresso/8 bg-ivory-warm/80 px-2.5 py-1.5 text-[10px] font-semibold text-espresso-soft">
-                    <Ruler className="h-3 w-3 shrink-0 text-zari-deep" />
-                    <span className="truncate">{dimsText}</span>
-                  </div>
 
                   {/* Price Row */}
                   <div className="mt-3.5 flex items-baseline gap-2">
@@ -410,7 +389,12 @@ export default function Products3DSection({ onAddToBag, onBuyNow }) {
                     <button
                       type="button"
                       onClick={() => {
-                        onAddToBag?.(activeProduct)
+                        if (onAddToBagAndOpen) {
+                          onAddToBagAndOpen(activeProduct)
+                        } else {
+                          onAddToBag?.(activeProduct)
+                        }
+                        closeProduct()
                       }}
                       className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border-2 border-emerald-silk bg-transparent px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-emerald-silk transition hover:bg-emerald-soft"
                     >

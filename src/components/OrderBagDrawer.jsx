@@ -2,7 +2,7 @@ import { X, Plus, Minus, Trash2, MessageCircle, ShoppingBag } from 'lucide-react
 import {
   STORE_CONFIG,
   formatINR,
-  calculateShipping,
+  calculateBagShipping,
   getSareePrice,
   getSareeMrp,
 } from '../data/sarees'
@@ -22,22 +22,28 @@ export default function OrderBagDrawer({
   const totalOffer = items.reduce((sum, item) => sum + item.qty * getSareePrice(item.saree), 0)
   const totalMrp = items.reduce((sum, item) => sum + item.qty * getSareeMrp(item.saree), 0)
   const totalSavings = totalMrp - totalOffer
-  const shipping = calculateShipping(totalQty)
+  const shippingInfo = calculateBagShipping(items)
+  const shipping = shippingInfo.total
 
   const buildOrderMessage = () => {
+    const heading = shippingInfo.isOnly3D
+      ? `Hi ${STORE_CONFIG.brandName}! I would like to order *3D Printed Products*:`
+      : shippingInfo.isOnlySarees
+        ? `Hi ${STORE_CONFIG.brandName}! I would like to order from the *${STORE_CONFIG.collectionName}* (${STORE_CONFIG.collectionTag}):`
+        : `Hi ${STORE_CONFIG.brandName}! I would like to order the following items:`
     const lines = [
-      `Hi ${STORE_CONFIG.brandName}! I would like to order from the *${STORE_CONFIG.collectionName}* (${STORE_CONFIG.collectionTag}):`,
+      heading,
       '',
       ...items.map(
         (item, idx) =>
           `${idx + 1}. *${item.saree.name}* (${item.saree.code}) — Qty: ${item.qty} × ${formatINR(getSareePrice(item.saree))} = ${formatINR(item.qty * getSareePrice(item.saree))}`
       ),
       '',
-      `Total Sarees: ${totalQty}`,
-      `Total Offer Amount: *${formatINR(totalOffer)}* + shipping`,
+      `Total ${shippingInfo.itemWord}: ${totalQty}`,
+      `Total Offer Amount: *${formatINR(totalOffer)}* + ${formatINR(shipping)} shipping`,
       `(MRP ${formatINR(totalMrp)} · You save ${formatINR(totalSavings)})`,
       '',
-      'Please share shipping charges and payment details.',
+      'Please share payment details.',
     ]
     return lines.join('\n')
   }
@@ -156,7 +162,7 @@ export default function OrderBagDrawer({
                 <span>− {formatINR(totalSavings)}</span>
               </div>
               <div className="flex justify-between text-espresso-muted">
-                <span>Shipping ({totalQty > 2 ? '3+ sarees' : '1–2 sarees'})</span>
+                <span>Shipping ({shippingInfo.label})</span>
                 <span className="price-num font-semibold text-espresso">{formatINR(shipping)}</span>
               </div>
               <div className="flex justify-between pt-2 text-lg font-bold text-espresso">
@@ -164,7 +170,7 @@ export default function OrderBagDrawer({
                 <span className="price-num">{formatINR(totalOffer + shipping)}</span>
               </div>
               <p className="text-right text-[10.5px] font-medium text-espresso-muted">
-                Saree prices are inclusive of all taxes (GST included).
+                {shippingInfo.taxNote}
               </p>
             </div>
 

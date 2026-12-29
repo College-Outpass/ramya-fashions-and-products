@@ -1369,6 +1369,10 @@ export default function App() {
       ============================================= */}
       <Products3DSection
         onAddToBag={handleAddToBag}
+        onAddToBagAndOpen={(product) => {
+          handleAddToBag(product)
+          setBagOpen(true)
+        }}
         onBuyNow={(product) => {
           handleAddToBag(product)
           trackEvent('checkout_start')

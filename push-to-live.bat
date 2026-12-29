@@ -42,7 +42,18 @@ for /f "delims=" %%t in ('powershell -NoProfile -Command "Get-Date -Format 'yyyy
 if "!STAMP!"=="" set STAMP=auto-update
 set MSG=Auto update Ramya Fashions website (!STAMP!)
 
-echo [1/4] Syncing saree folders ^& Details.txt...
+echo [1/5] Pulling latest updates from GitHub (Office/Home sync)...
+git pull --rebase --autostash origin main
+if errorlevel 1 (
+    echo.
+    echo [ERROR] Could not pull latest updates from GitHub.
+    echo Check your internet connection or resolve any conflict before pushing.
+    pause
+    exit /b 1
+)
+
+echo.
+echo [2/5] Syncing saree folders ^& 3D products...
 node scripts\sync-sarees.mjs
 if errorlevel 1 (
     echo.
@@ -50,9 +61,16 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
+node scripts\sync-3d-products.mjs
+if errorlevel 1 (
+    echo.
+    echo [ERROR] 3D products sync failed!
+    pause
+    exit /b 1
+)
 
 echo.
-echo [2/4] Running production build check...
+echo [3/5] Running production build check...
 call npm run build
 if errorlevel 1 (
     echo.
@@ -62,7 +80,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo [3/4] Committing changes...
+echo [4/5] Committing changes...
 git add .
 git diff --cached --quiet
 if errorlevel 1 (
@@ -78,7 +96,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo [4/4] Pushing to GitHub (Vercel will auto-deploy in ~20 seconds)...
+echo [5/5] Pushing to GitHub (Vercel will auto-deploy in ~20 seconds)...
 git push origin main
 if errorlevel 1 (
     echo.

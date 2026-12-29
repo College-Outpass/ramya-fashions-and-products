@@ -12,7 +12,7 @@ import {
 import {
   STORE_CONFIG,
   formatINR,
-  calculateShipping,
+  calculateBagShipping,
   buildWhatsAppUrl,
   getSareePrice,
 } from '../data/sarees'
@@ -81,7 +81,8 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
 
   const totalQty = items.reduce((sum, item) => sum + item.qty, 0)
   const subtotal = items.reduce((sum, item) => sum + item.qty * getSareePrice(item.saree), 0)
-  const shipping = calculateShipping(totalQty)
+  const shippingInfo = calculateBagShipping(items)
+  const shipping = shippingInfo.total
   const grandTotal = subtotal + shipping
 
   const handleClose = () => {
@@ -216,7 +217,7 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
         amount: orderData.amount,
         currency: orderData.currency,
         name: STORE_CONFIG.brandName,
-        description: `${totalQty} × Ramya Fashions Sarees`,
+        description: `${totalQty} × Ramya Fashions ${shippingInfo.itemWord}`,
         image: `${window.location.origin}/brand-logo.jpg`,
         order_id: orderData.orderId,
         prefill: {
@@ -391,7 +392,7 @@ export default function CheckoutModal({ isOpen, onClose, items, onOrderComplete,
               <div className="flex items-center justify-between rounded-2xl border border-zari/30 bg-ivory-warm/80 px-4 py-3">
                 <div className="text-xs text-espresso-soft">
                   <span className="font-bold text-espresso">
-                    {totalQty} Saree{totalQty > 1 ? 's' : ''}
+                    {totalQty} {shippingInfo.itemWord}
                   </span>
                   {shipping > 0 && <span> · incl. {formatINR(shipping)} shipping</span>}
                   <span className="block text-[10.5px] text-espresso-muted">

@@ -8,7 +8,7 @@ import { useEffect, useRef } from 'react'
  * - Mouse click-and-drag glides smoothly without accidentally triggering
  *   card clicks (mobile touch swipe remains 100% native).
  */
-export function useHorizontalScroll(externalRef) {
+export function useHorizontalScroll(externalRef, rebindKey) {
   const internalRef = useRef(null)
   const ref = externalRef || internalRef
 
@@ -110,7 +110,7 @@ export function useHorizontalScroll(externalRef) {
       el.style.userSelect = ''
       el.classList.remove('cursor-grabbing')
     }
-  }, [ref])
+  }, [ref, rebindKey])
 
   return ref
 }

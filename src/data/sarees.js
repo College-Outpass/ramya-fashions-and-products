@@ -560,6 +560,70 @@ export function calculateShipping(totalQty) {
   return totalQty > 2 ? STORE_CONFIG.shippingFeeAbove2 : STORE_CONFIG.shippingFeeUpTo2
 }
 
+/**
+ * 3D Products shipping tiers:
+ *   1–3 pieces : ₹50
+ *   4–8 pieces : ₹100 (more than 3)
+ *   9+ pieces  : ₹150 (more than 8)
+ */
+export function calculate3DShipping(qty3d) {
+  if (qty3d <= 0) return 0
+  if (qty3d > 8) return 150
+  if (qty3d > 3) return 100
+  return 50
+}
+
+/**
+ * Category-aware bag shipping & wording helper.
+ * Handles sarees only, 3D products only, or mixed bags.
+ */
+export function calculateBagShipping(items = []) {
+  const sareeQty = items.reduce(
+    (sum, item) => sum + (item?.saree?.is3DProduct ? 0 : Number(item.qty) || 0),
+    0
+  )
+  const product3dQty = items.reduce(
+    (sum, item) => sum + (item?.saree?.is3DProduct ? Number(item.qty) || 0 : 0),
+    0
+  )
+  const sareeShipping = calculateShipping(sareeQty)
+  const product3dShipping = calculate3DShipping(product3dQty)
+  const total = sareeShipping + product3dShipping
+
+  const isOnly3D = product3dQty > 0 && sareeQty === 0
+  const isOnlySarees = sareeQty > 0 && product3dQty === 0
+
+  let label = ''
+  if (isOnly3D) {
+    label = product3dQty > 8 ? '9+ pieces' : product3dQty > 3 ? '4–8 pieces' : '1–3 pieces'
+  } else if (isOnlySarees) {
+    label = sareeQty > 2 ? '3+ sarees' : '1–2 sarees'
+  } else if (sareeQty > 0 && product3dQty > 0) {
+    label = `${sareeQty} saree${sareeQty > 1 ? 's' : ''} + ${product3dQty} pc${product3dQty > 1 ? 's' : ''}`
+  }
+
+  const totalQty = sareeQty + product3dQty
+  const itemWord = isOnly3D
+    ? totalQty > 1
+      ? 'Pieces'
+      : 'Piece'
+    : isOnlySarees
+      ? totalQty > 1
+        ? 'Sarees'
+        : 'Saree'
+      : totalQty > 1
+        ? 'Items'
+        : 'Item'
+
+  const taxNote = isOnly3D
+    ? 'Product prices are inclusive of all taxes (GST included).'
+    : isOnlySarees
+      ? 'Saree prices are inclusive of all taxes (GST included).'
+      : 'All prices are inclusive of all taxes (GST included).'
+
+  return { total, label, sareeQty, product3dQty, isOnly3D, isOnlySarees, itemWord, taxNote }
+}
+
 export function buildWhatsAppUrl(message) {
   const encoded = encodeURIComponent(message)
   if (STORE_CONFIG.whatsappNumber) {

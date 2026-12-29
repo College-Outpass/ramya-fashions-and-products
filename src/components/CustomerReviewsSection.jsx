@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { Star, PenLine, X, BadgeCheck } from 'lucide-react'
+import { Star, PenLine, X, BadgeCheck, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useHorizontalScroll } from '../utils/useHorizontalScroll'
 
 /**
@@ -10,8 +10,40 @@ import { useHorizontalScroll } from '../utils/useHorizontalScroll'
 export default function CustomerReviewsSection({ reviews = [], loading = false, onWriteReview }) {
   const [zoomPhoto, setZoomPhoto] = useState(null)
   const [brokenIds, setBrokenIds] = useState({})
-  const railRef = useHorizontalScroll()
+  const [canPrev, setCanPrev] = useState(false)
+  const [canNext, setCanNext] = useState(false)
+  const railRef = useHorizontalScroll(undefined, `${loading}-${reviews.length}`)
   const pushedHistoryRef = useRef(false)
+
+  const syncScrollButtons = () => {
+    const el = railRef.current
+    if (!el) {
+      setCanPrev(false)
+      setCanNext(false)
+      return
+    }
+    setCanPrev(el.scrollLeft > 4)
+    setCanNext(el.scrollLeft < el.scrollWidth - el.clientWidth - 4)
+  }
+
+  useEffect(() => {
+    syncScrollButtons()
+    const el = railRef.current
+    if (!el) return undefined
+    el.addEventListener('scroll', syncScrollButtons, { passive: true })
+    window.addEventListener('resize', syncScrollButtons)
+    return () => {
+      el.removeEventListener('scroll', syncScrollButtons)
+      window.removeEventListener('resize', syncScrollButtons)
+    }
+  }, [loading, reviews.length])
+
+  const scrollRail = (direction) => {
+    const el = railRef.current
+    if (!el) return
+    const step = Math.max(280, Math.round(el.clientWidth * 0.75))
+    el.scrollBy({ left: direction * step, behavior: 'smooth' })
+  }
 
   const openZoomPhoto = (photo) => {
     setZoomPhoto(photo)
@@ -93,14 +125,38 @@ export default function CustomerReviewsSection({ reviews = [], loading = false, 
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onWriteReview}
-            className="inline-flex items-center gap-1.5 rounded-full bg-emerald-silk px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-ivory-pure shadow-md shadow-emerald-silk/20 transition hover:scale-[1.03] hover:bg-emerald-deep"
-          >
-            <PenLine className="h-3.5 w-3.5 text-zari-bright" />
-            Write a Review
-          </button>
+          <div className="flex items-center gap-2.5">
+            {!loading && reviews.length > 1 && (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => scrollRail(-1)}
+                  disabled={!canPrev}
+                  aria-label="Scroll reviews left"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-zari/40 bg-ivory-pure text-espresso shadow-sm transition hover:border-emerald-silk hover:bg-emerald-soft disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollRail(1)}
+                  disabled={!canNext}
+                  aria-label="Scroll reviews right"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-zari/40 bg-ivory-pure text-espresso shadow-sm transition hover:border-emerald-silk hover:bg-emerald-soft disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={onWriteReview}
+              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-silk px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-ivory-pure shadow-md shadow-emerald-silk/20 transition hover:scale-[1.03] hover:bg-emerald-deep"
+            >
+              <PenLine className="h-3.5 w-3.5 text-zari-bright" />
+              Write a Review
+            </button>
+          </div>
         </div>
 
         {/* Review Cards */}
