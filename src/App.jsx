@@ -38,6 +38,10 @@ import WhatsAppChatbot from './components/WhatsAppChatbot'
 import CustomerAccountModal, { getActiveCustomer } from './components/CustomerAccountModal'
 import CustomerTrustSection from './components/CustomerTrustSection'
 import CustomerReviewsSection from './components/CustomerReviewsSection'
+import Products3DSection from './components/Products3DSection'
+import auto3dData from './data/autoProducts3d.generated.json'
+
+const PRODUCTS_3D_LIST = Array.isArray(auto3dData?.products) ? auto3dData.products : []
 import ReviewSubmitModal from './components/ReviewSubmitModal'
 import { useHorizontalScroll } from './utils/useHorizontalScroll'
 import { trackEvent } from './utils/analytics'
@@ -70,7 +74,9 @@ export default function App() {
       if (!Array.isArray(saved)) return []
       return saved
         .map((entry) => {
-          const found = SAREE_SHADES.find((s) => s.id === entry?.id)
+          const found =
+            SAREE_SHADES.find((s) => s.id === entry?.id) ||
+            PRODUCTS_3D_LIST.find((p) => p.id === entry?.id)
           const qty = Math.max(1, Math.floor(Number(entry?.qty) || 0))
           return found && qty > 0 ? { saree: found, qty } : null
         })
@@ -1357,6 +1363,18 @@ export default function App() {
           )}
         </div>
       </section>
+
+      {/* ============================================
+          SECTION 4B: 3D PRINTED PRODUCTS (SECOND CATEGORY)
+      ============================================= */}
+      <Products3DSection
+        onAddToBag={handleAddToBag}
+        onBuyNow={(product) => {
+          handleAddToBag(product)
+          trackEvent('checkout_start')
+          setCheckoutOpen(true)
+        }}
+      />
 
       {/* ============================================
           CUSTOMER REVIEWS (Below Categories)

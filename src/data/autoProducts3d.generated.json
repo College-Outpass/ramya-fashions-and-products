@@ -1,0 +1,172 @@
+{
+  "generatedAt": "2026-12-29T11:48:56.088Z",
+  "products": [
+    {
+      "id": "hanuman-keychain",
+      "folderName": "Hanuman Key chains",
+      "code": "3DP-01",
+      "name": "Meditating Hanuman 3D Keychain",
+      "shortName": "Hanuman Keychain",
+      "collectionId": "3d-products",
+      "collectionName": "3D Printed Products",
+      "category": "3D Printed Products",
+      "borderFamily": "3D Printed · Keychain",
+      "tag": "3D Printed · Keychain",
+      "badge": "Devotional Best Seller",
+      "mrp": 249,
+      "offerPrice": 149,
+      "stock": 50,
+      "material": "High-Grade PLA Filament · Metal Keyring",
+      "dimensions": {
+        "height": "3.81",
+        "width": "5.08",
+        "depth": "Update via .bat",
+        "weight": "30gms"
+      },
+      "shortDescription": "Finely sculpted saffron-orange meditating Lord Hanuman 3D keychain with durable silver metal chain and keyring.",
+      "description": "Carry divine strength and protection wherever you go. Precision 3D-printed in vibrant sacred saffron-orange with crisp sculpted detailing of Lord Hanuman in serene meditation, paired with a sturdy rust-resistant silver keyring and chain. Lightweight, pocket-friendly, and ideal for bike/car keys, bags, return gifts, and devotional gifting.",
+      "highlights": [
+        "Intricate sculpted meditating Lord Hanuman relief",
+        "Vibrant sacred saffron-orange glossy finish",
+        "Sturdy silver-plated metal split ring & chain",
+        "Lightweight, durable & ideal for bulk return gifts"
+      ],
+      "image": "/3D Products/Hanuman Key chains/1.jpeg",
+      "images": [
+        "/3D Products/Hanuman Key chains/1.jpeg",
+        "/3D Products/Hanuman Key chains/2.jpeg",
+        "/3D Products/Hanuman Key chains/3.jpeg",
+        "/3D Products/Hanuman Key chains/4.jpeg"
+      ],
+      "videos": [],
+      "is3DProduct": true
+    },
+    {
+      "id": "lakshmi-kumkum-bharana",
+      "folderName": "Lakshmi Devi Kumkum Bharana",
+      "code": "3DP-02",
+      "name": "Lakshmi Devi Kumkum Bharana",
+      "shortName": "Lakshmi Bharana",
+      "collectionId": "3d-products",
+      "collectionName": "3D Printed Products",
+      "category": "3D Printed Products",
+      "borderFamily": "3D Printed · Pooja Decor",
+      "tag": "3D Printed · Pooja Decor",
+      "badge": "Video Showcase · Festive Hit",
+      "mrp": 499,
+      "offerPrice": 100,
+      "stock": 50,
+      "material": "Silk-Gold 3D Filament",
+      "dimensions": {
+        "height": "7.62",
+        "width": "3.81",
+        "depth": "Update via .bat",
+        "weight": "50"
+      },
+      "shortDescription": "Radiant silk-gold Goddess Lakshmi idol seated on a lotus base that opens to a dual-compartment Kumkum & Haldi box.",
+      "description": "Bring auspicious elegance to your pooja mandir and festive gifting. This intricately 3D-printed Goddess Lakshmi Devi figurine rests atop a finely carved lotus pedestal with a radiant silk-gold sheen. Gently lift the deity lid to reveal a neat dual-compartment base designed for storing haldi (pasupu) and kumkum. Perfect for Varalakshmi Vratham, Diwali, weddings, housewarmings, and tambulam return gifts.",
+      "highlights": [
+        "Dual-compartment base for both Haldi & Kumkum",
+        "Lift-off Goddess Lakshmi idol on ornate lotus pedestal",
+        "Rich silk-gold metallic sheen finish",
+        "Auspicious gift for weddings, poojas & festivals"
+      ],
+      "image": "/3D Products/Lakshmi Devi Kumkum Bharana/2.jpeg",
+      "images": [
+        "/3D Products/Lakshmi Devi Kumkum Bharana/2.jpeg",
+        "/3D Products/Lakshmi Devi Kumkum Bharana/3.jpeg",
+        "/3D Products/Lakshmi Devi Kumkum Bharana/4.jpeg",
+        "/3D Products/Lakshmi Devi Kumkum Bharana/5.jpeg",
+        "/3D Products/Lakshmi Devi Kumkum Bharana/6.jpeg",
+        "/3D Products/Lakshmi Devi Kumkum Bharana/7.jpeg"
+      ],
+      "videos": [
+        "/3D Products/Lakshmi Devi Kumkum Bharana/1.mp4"
+      ],
+      "is3DProduct": true
+    },
+    {
+      "id": "led-tealight-holder",
+      "folderName": "LED Tea light candle Holder",
+      "code": "3DP-03",
+      "name": "Fluted LED Tea Light Candle Holder",
+      "shortName": "LED Candle Holder",
+      "collectionId": "3d-products",
+      "collectionName": "3D Printed Products",
+      "category": "3D Printed Products",
+      "borderFamily": "3D Printed · Ambient Glow",
+      "tag": "3D Printed · Ambient Glow",
+      "badge": "Home & Festive Decor",
+      "mrp": 299,
+      "offerPrice": 100,
+      "stock": 50,
+      "material": "Silk-Gold 3D Filament",
+      "dimensions": {
+        "height": "5.08",
+        "width": "5.08",
+        "depth": "Update via .bat",
+        "weight": "50"
+      },
+      "shortDescription": "Ribbed fluted 3D-printed tea light holder that diffuses a warm, smokeless golden glow for pooja rooms and festive evenings.",
+      "description": "Create a serene, inviting glow without smoke, soot, or open flames. Precision 3D-printed with vertical fluted ribs that softly catch and diffuse light from a standard flameless LED tea light candle. Ideal for pooja rooms, balconies, dining tables, Diwali decor, and thoughtful housewarming gifts — safe around children and silk sarees.",
+      "highlights": [
+        "Vertical fluted ribbed design for warm diffused glow",
+        "Fits standard flameless LED tea light candles",
+        "Smoke-free, mess-free & safe near silk drapes",
+        "Reusable modern-traditional decor for any room"
+      ],
+      "image": "/3D Products/LED Tea light candle Holder/1.jpeg",
+      "images": [
+        "/3D Products/LED Tea light candle Holder/1.jpeg",
+        "/3D Products/LED Tea light candle Holder/2.jpeg",
+        "/3D Products/LED Tea light candle Holder/3.jpeg",
+        "/3D Products/LED Tea light candle Holder/4.jpeg",
+        "/3D Products/LED Tea light candle Holder/5.jpeg",
+        "/3D Products/LED Tea light candle Holder/6.jpeg"
+      ],
+      "videos": [],
+      "is3DProduct": true
+    },
+    {
+      "id": "ganapathi-kumkum-bharana",
+      "folderName": "Littel Ganapathi Kumkum Bharana",
+      "code": "3DP-04",
+      "name": "Little Ganapathi Kumkum Bharana",
+      "shortName": "Ganapathi Bharana",
+      "collectionId": "3d-products",
+      "collectionName": "3D Printed Products",
+      "category": "3D Printed Products",
+      "borderFamily": "3D Printed · Pooja Decor",
+      "tag": "3D Printed · Pooja Decor",
+      "badge": "Auspicious Return Gift",
+      "mrp": 249,
+      "offerPrice": 100,
+      "stock": 50,
+      "material": "Silk-Gold 3D Filament",
+      "dimensions": {
+        "height": "63.5",
+        "width": "3.81",
+        "depth": "Update via .bat",
+        "weight": "30"
+      },
+      "shortDescription": "Palm-sized silk-gold Little Lord Ganapathi idol on a lotus seat that opens into a twin Kumkum & Haldi keepsake box.",
+      "description": "Invoke blessings of wisdom and prosperity with this charming palm-sized Little Ganapathi Kumkum Bharana. Crafted via precision 3D printing in a luminous silk-gold finish, the detailed Lord Ganesha seated on a lotus base lifts smoothly to reveal two neatly divided compartments for haldi and kumkum. A cherished addition to any home altar, car dashboard, office desk, or wedding return gift hamper.",
+      "highlights": [
+        "Compact palm-sized Little Ganapathi on lotus base",
+        "Twin built-in compartments for Haldi & Kumkum",
+        "Luminous silk-gold ceremonial finish",
+        "Ideal for Ganesh Chaturthi, housewarmings & bulk gifting"
+      ],
+      "image": "/3D Products/Littel Ganapathi Kumkum Bharana/1.jpeg",
+      "images": [
+        "/3D Products/Littel Ganapathi Kumkum Bharana/1.jpeg",
+        "/3D Products/Littel Ganapathi Kumkum Bharana/2.jpeg",
+        "/3D Products/Littel Ganapathi Kumkum Bharana/3.jpeg",
+        "/3D Products/Littel Ganapathi Kumkum Bharana/4.jpeg",
+        "/3D Products/Littel Ganapathi Kumkum Bharana/5.jpeg"
+      ],
+      "videos": [],
+      "is3DProduct": true
+    }
+  ]
+}

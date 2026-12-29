@@ -5,7 +5,8 @@ import { COLLECTIONS, SAREE_SHADES, formatINR } from '../data/sarees'
 const NAV_LINKS = [
   { label: 'Spotlight', href: '#compare' },
   { label: 'Shade Studio', href: '#shade-studio' },
-  { label: 'Collection', href: '#collection', hasDropdown: true },
+  { label: 'Sarees', href: '#collection', hasDropdown: true },
+  { label: '3D Products', href: '#products-3d' },
   { label: 'Craft', href: '#craft' },
 ]
 
