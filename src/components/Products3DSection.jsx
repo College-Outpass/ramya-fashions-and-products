@@ -248,14 +248,21 @@ export default function Products3DSection({ onAddToBag, onAddToBagAndOpen, onBuy
               isReal(activeProduct.dimensions?.depth) ? `D ${activeProduct.dimensions.depth}` : '',
             ].filter(Boolean)
 
+            const formatWeight = (v) => {
+              const s = String(v || '').trim()
+              if (!s) return ''
+              const numMatch = s.match(/^([\d.]+)\s*(?:g|gm|gms|grams?)?$/i)
+              return numMatch ? `${numMatch[1]} gms` : s
+            }
+
             const specs = [
               dimParts.length > 0 ? { label: 'Dimensions', value: dimParts.join(' × ') } : null,
               isReal(activeProduct.dimensions?.weight)
-                ? { label: 'Weight', value: activeProduct.dimensions.weight }
+                ? { label: 'Weight', value: formatWeight(activeProduct.dimensions.weight) }
                 : null,
               activeProduct.material ? { label: 'Material', value: activeProduct.material } : null,
               { label: 'Dispatch', value: '24–48 hrs · 5–7 Working Days' },
-              { label: 'Shipping', value: '₹50 (1–3) · ₹100 (4–8) · ₹150 (9+ pcs)' },
+              { label: 'Shipping', value: '₹50 (1–3) · ₹100 (4–8) · ₹150 (9–20) · Free (21+ pcs)' },
             ].filter(Boolean)
 
             const shareUrl = `${window.location.origin}/#products-3d`

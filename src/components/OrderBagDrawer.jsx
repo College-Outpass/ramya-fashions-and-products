@@ -163,7 +163,13 @@ export default function OrderBagDrawer({
               </div>
               <div className="flex justify-between text-espresso-muted">
                 <span>Shipping ({shippingInfo.label})</span>
-                <span className="price-num font-semibold text-espresso">{formatINR(shipping)}</span>
+                <span
+                  className={`price-num font-semibold ${
+                    shipping === 0 ? 'text-emerald-silk' : 'text-espresso'
+                  }`}
+                >
+                  {shipping === 0 ? 'FREE' : formatINR(shipping)}
+                </span>
               </div>
               <div className="flex justify-between pt-2 text-lg font-bold text-espresso">
                 <span>Payable Total</span>
