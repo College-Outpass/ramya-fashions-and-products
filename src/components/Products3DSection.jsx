@@ -3,18 +3,18 @@ import { createPortal } from 'react-dom'
 import {
   Box,
   Play,
-  Ruler,
   ShoppingBag,
   MessageCircle,
   X,
-  Check,
   Sparkles,
   Eye,
-  Scale,
-  Layers,
+  Share2,
+  Link2,
+  Check,
+  Plus,
 } from 'lucide-react'
 import auto3d from '../data/autoProducts3d.generated.json'
-import { formatINR, buildWhatsAppUrl } from '../data/sarees'
+import { STORE_CONFIG, formatINR, buildWhatsAppUrl } from '../data/sarees'
 
 const PRODUCTS_3D = Array.isArray(auto3d?.products) ? auto3d.products : []
 
@@ -26,6 +26,7 @@ function getDiscountPct(mrp, offer) {
 export default function Products3DSection({ onAddToBag, onAddToBagAndOpen, onBuyNow }) {
   const [activeProduct, setActiveProduct] = useState(null)
   const [mediaIndex, setMediaIndex] = useState(0)
+  const [copiedLink, setCopiedLink] = useState(false)
   const pushedHistoryRef = useRef(false)
 
   const openProduct = (product) => {
@@ -37,6 +38,11 @@ export default function Products3DSection({ onAddToBag, onAddToBagAndOpen, onBuy
     } catch {
       pushedHistoryRef.current = false
     }
+  }
+
+  const dismissModalSilently = () => {
+    pushedHistoryRef.current = false
+    setActiveProduct(null)
   }
 
   const closeProduct = () => {
@@ -209,7 +215,13 @@ export default function Products3DSection({ onAddToBag, onAddToBagAndOpen, onBuy
                     </button>
                     <button
                       type="button"
-                      onClick={() => onAddToBag?.(product)}
+                      onClick={() => {
+                        if (onAddToBagAndOpen) {
+                          onAddToBagAndOpen(product)
+                        } else {
+                          onAddToBag?.(product)
+                        }
+                      }}
                       className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-emerald-silk px-3 py-2 text-[11px] font-bold text-ivory-pure shadow-md shadow-emerald-silk/20 transition hover:bg-emerald-deep"
                     >
                       <ShoppingBag className="h-3.5 w-3.5 text-zari-bright" /> Add
@@ -222,209 +234,247 @@ export default function Products3DSection({ onAddToBag, onAddToBagAndOpen, onBuy
         </div>
       </div>
 
-      {/* Product Detail + Gallery + Video Lightbox Modal */}
+      {/* Product Detail + Gallery + Video Modal — matching Saree Lightbox luxury style */}
       {activeProduct &&
         typeof document !== 'undefined' &&
         createPortal(
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={activeProduct.name}
-            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/88 p-3 sm:p-6"
-            onClick={closeProduct}
-          >
-            <div
-              className="relative grid max-h-[92dvh] w-full max-w-4xl grid-cols-1 overflow-y-auto rounded-[2rem] border border-zari/35 bg-ivory-pure shadow-2xl md:grid-cols-[1.08fr_1fr]"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Close Button */}
-              <button
-                type="button"
+          (() => {
+            const savings = Math.max(0, (activeProduct.mrp || 0) - (activeProduct.offerPrice || 0))
+            const outOfStock = (activeProduct.stock ?? 0) <= 0
+            const isReal = (v) => v && !String(v).toLowerCase().includes('update via')
+            const dimParts = [
+              isReal(activeProduct.dimensions?.height) ? `H ${activeProduct.dimensions.height}` : '',
+              isReal(activeProduct.dimensions?.width) ? `W ${activeProduct.dimensions.width}` : '',
+              isReal(activeProduct.dimensions?.depth) ? `D ${activeProduct.dimensions.depth}` : '',
+            ].filter(Boolean)
+
+            const specs = [
+              dimParts.length > 0 ? { label: 'Dimensions', value: dimParts.join(' × ') } : null,
+              isReal(activeProduct.dimensions?.weight)
+                ? { label: 'Weight', value: activeProduct.dimensions.weight }
+                : null,
+              activeProduct.material ? { label: 'Material', value: activeProduct.material } : null,
+              { label: 'Dispatch', value: '24–48 hrs · 5–7 Working Days' },
+              { label: 'Shipping', value: '₹50 (1–3) · ₹100 (4–8) · ₹150 (9+ pcs)' },
+            ].filter(Boolean)
+
+            const shareUrl = `${window.location.origin}/#products-3d`
+            const shareFamilyUrl = `https://wa.me/?text=${encodeURIComponent(
+              `Look at this 3D product from ${STORE_CONFIG.brandName}!\n*${activeProduct.name}* (${activeProduct.code})\nPrice: *${formatINR(activeProduct.offerPrice)}* (MRP ${formatINR(activeProduct.mrp)})\n${shareUrl}`
+            )}`
+            const askStoreUrl = buildWhatsAppUrl(
+              `Hi ${STORE_CONFIG.brandName}! I have a question about *${activeProduct.name}* (${activeProduct.code}) priced at ${formatINR(activeProduct.offerPrice)}.`
+            )
+
+            const handleCopyLink = async () => {
+              try {
+                await navigator.clipboard.writeText(shareUrl)
+                setCopiedLink(true)
+                setTimeout(() => setCopiedLink(false), 1800)
+              } catch {
+                // ignore
+              }
+            }
+
+            return (
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label={activeProduct.name}
+                className="fixed inset-0 z-[120] flex items-center justify-center bg-espresso-deep/75 p-3 backdrop-blur-sm sm:p-5"
                 onClick={closeProduct}
-                aria-label="Close product preview"
-                className="absolute right-3.5 top-3.5 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-ivory-pure/95 text-espresso shadow-lg transition hover:bg-zari-soft"
               >
-                <X className="h-5 w-5" />
-              </button>
+                <div
+                  className="relative grid max-h-[90dvh] w-full max-w-5xl grid-cols-1 overflow-hidden rounded-[2rem] border border-zari/30 bg-ivory-pure text-espresso shadow-2xl md:grid-cols-[1.02fr_1fr]"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {/* Dark circular close button matching Saree modal */}
+                  <button
+                    type="button"
+                    onClick={closeProduct}
+                    aria-label="Close product preview"
+                    className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-espresso text-ivory-pure shadow-lg transition hover:bg-emerald-silk"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
 
-              {/* Left: Photo / Video Gallery */}
-              <div className="flex flex-col gap-3 bg-ivory-warm p-4 sm:p-5">
-                <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl bg-espresso-deep/95">
-                  {currentMedia?.type === 'video' ? (
-                    <video
-                      key={currentMedia.src}
-                      src={currentMedia.src}
-                      controls
-                      autoPlay
-                      playsInline
-                      className="h-full w-full object-contain"
-                    />
-                  ) : (
-                    <img
-                      src={currentMedia?.src || activeProduct.image}
-                      alt={activeProduct.name}
-                      decoding="async"
-                      className="h-full w-full object-contain"
-                    />
-                  )}
-                </div>
+                  {/* Left: Soft Ivory Gallery Stage */}
+                  <div className="flex flex-col items-center justify-center gap-4 bg-ivory-warm/85 p-5 sm:p-8">
+                    <div className="relative flex aspect-[4/4.2] w-full max-w-[360px] items-center justify-center overflow-hidden rounded-[1.5rem] bg-ivory-pure shadow-xl shadow-espresso/12">
+                      {currentMedia?.type === 'video' ? (
+                        <video
+                          key={currentMedia.src}
+                          src={currentMedia.src}
+                          controls
+                          autoPlay
+                          playsInline
+                          className="h-full w-full object-contain"
+                        />
+                      ) : (
+                        <img
+                          src={currentMedia?.src || activeProduct.image}
+                          alt={activeProduct.name}
+                          decoding="async"
+                          className="h-full w-full object-cover object-center"
+                        />
+                      )}
+                    </div>
 
-                {/* Thumbnail Strip */}
-                {activeMediaList.length > 1 && (
-                  <div className="flex gap-2 overflow-x-auto pb-1">
-                    {activeMediaList.map((m, idx) => (
-                      <button
-                        key={m.src}
-                        type="button"
-                        onClick={() => setMediaIndex(idx)}
-                        className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border-2 transition ${
-                          idx === mediaIndex
-                            ? 'border-emerald-silk ring-2 ring-zari/40'
-                            : 'border-transparent opacity-75 hover:opacity-100'
-                        }`}
-                        aria-label={m.type === 'video' ? 'Play product video' : `View photo ${idx + 1}`}
-                      >
-                        {m.type === 'video' ? (
-                          <div className="flex h-full w-full flex-col items-center justify-center bg-espresso text-zari-bright">
-                            <Play className="h-4 w-4 fill-current" />
-                            <span className="mt-0.5 text-[8px] font-bold uppercase">Video</span>
-                          </div>
-                        ) : (
-                          <img src={m.src} alt="" className="h-full w-full object-cover" />
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Right: Details, Dimensions & Order Actions */}
-              <div className="flex flex-col justify-between p-5 sm:p-7">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-zari-soft px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zari-deep">
-                      {activeProduct.badge}
-                    </span>
-                    <span className="font-mono text-[11px] font-bold text-espresso-muted">
-                      {activeProduct.code}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-2.5 font-display text-2xl font-bold leading-tight text-espresso sm:text-3xl">
-                    {activeProduct.name}
-                  </h3>
-
-                  {/* Price */}
-                  <div className="mt-3 flex flex-wrap items-baseline gap-2.5">
-                    <span className="price-num text-3xl font-extrabold text-emerald-silk">
-                      {formatINR(activeProduct.offerPrice)}
-                    </span>
-                    {activeProduct.mrp > activeProduct.offerPrice && (
-                      <span className="price-num text-sm text-espresso-muted line-through">
-                        {formatINR(activeProduct.mrp)}
-                      </span>
+                    {/* Thumbnails */}
+                    {activeMediaList.length > 1 && (
+                      <div className="flex max-w-full gap-2 overflow-x-auto pb-1">
+                        {activeMediaList.map((m, idx) => (
+                          <button
+                            key={m.src}
+                            type="button"
+                            onClick={() => setMediaIndex(idx)}
+                            className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border-2 transition ${
+                              idx === mediaIndex
+                                ? 'border-emerald-silk shadow-md ring-2 ring-zari/35'
+                                : 'border-transparent opacity-70 hover:opacity-100'
+                            }`}
+                            aria-label={m.type === 'video' ? 'Play product video' : `View photo ${idx + 1}`}
+                          >
+                            {m.type === 'video' ? (
+                              <div className="flex h-full w-full flex-col items-center justify-center bg-espresso text-zari-bright">
+                                <Play className="h-4 w-4 fill-current" />
+                                <span className="mt-0.5 text-[8px] font-bold uppercase">Video</span>
+                              </div>
+                            ) : (
+                              <img src={m.src} alt="" className="h-full w-full object-cover" />
+                            )}
+                          </button>
+                        ))}
+                      </div>
                     )}
-                    <span className="text-[11px] font-medium text-espresso-muted">
-                      Incl. of all taxes · + shipping
-                    </span>
                   </div>
 
-                  <p className="mt-4 text-sm leading-relaxed text-espresso-soft">
-                    {activeProduct.description}
-                  </p>
-
-                  {/* Specifications & Measurements */}
-                  <div className="mt-5 rounded-2xl border border-zari/30 bg-ivory-warm/70 p-3.5">
-                    <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-zari-deep">
-                      <Ruler className="h-3.5 w-3.5" /> Dimensions &amp; Specs
-                    </p>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="rounded-xl bg-ivory-pure px-2.5 py-1.5">
-                        <span className="block text-[10px] text-espresso-muted">Height</span>
-                        <strong className="text-espresso">
-                          {activeProduct.dimensions?.height || '—'}
-                        </strong>
-                      </div>
-                      <div className="rounded-xl bg-ivory-pure px-2.5 py-1.5">
-                        <span className="block text-[10px] text-espresso-muted">Width</span>
-                        <strong className="text-espresso">
-                          {activeProduct.dimensions?.width || '—'}
-                        </strong>
-                      </div>
-                      <div className="rounded-xl bg-ivory-pure px-2.5 py-1.5">
-                        <span className="block text-[10px] text-espresso-muted">Depth / Dia</span>
-                        <strong className="text-espresso">
-                          {activeProduct.dimensions?.depth || '—'}
-                        </strong>
-                      </div>
-                      <div className="rounded-xl bg-ivory-pure px-2.5 py-1.5">
-                        <span className="flex items-center gap-1 text-[10px] text-espresso-muted">
-                          <Scale className="h-2.5 w-2.5" /> Weight
+                  {/* Right: Clean Editorial Details + Pinned Action Bar */}
+                  <div className="flex max-h-[90dvh] flex-col overflow-y-auto bg-ivory-pure p-6 sm:p-8">
+                    <div className="flex-1">
+                      {/* Top Badge Pills */}
+                      <div className="flex flex-wrap items-center gap-2 pr-10">
+                        <span className="rounded-full bg-espresso px-3 py-1 font-mono text-[11px] font-bold tracking-wider text-ivory-pure">
+                          {activeProduct.code}
                         </span>
-                        <strong className="text-espresso">
-                          {activeProduct.dimensions?.weight || '—'}
-                        </strong>
+                        {savings > 0 && (
+                          <span className="zari-shimmer rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-espresso-deep">
+                            Save {formatINR(savings)}
+                          </span>
+                        )}
+                        <span className="rounded-full border border-espresso/15 bg-ivory px-3 py-1 text-[10px] font-semibold text-espresso-soft">
+                          {outOfStock ? 'Out of stock' : `${activeProduct.stock} in stock`}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-3 font-display text-3xl font-bold leading-tight text-espresso sm:text-[2.1rem]">
+                        {activeProduct.name}
+                      </h3>
+                      <p className="mt-0.5 text-[11px] font-bold uppercase tracking-[0.2em] text-zari-deep">
+                        {activeProduct.tag}
+                      </p>
+
+                      <p className="mt-3.5 text-sm leading-relaxed text-espresso-soft">
+                        {activeProduct.description}
+                      </p>
+
+                      {/* Clean Row-by-Row Details & Specs Table (Matching Saree Lightbox) */}
+                      <div className="mt-5 overflow-hidden rounded-2xl border border-espresso/10 bg-ivory/75">
+                        <div className="border-b border-espresso/8 bg-ivory-warm/70 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-zari-deep">
+                          Product Details &amp; Shipping
+                        </div>
+                        <dl className="divide-y divide-espresso/8 text-xs">
+                          {specs.map((row) => (
+                            <div key={row.label} className="flex items-center justify-between gap-4 px-4 py-2.5">
+                              <dt className="text-espresso-muted">{row.label}</dt>
+                              <dd className="text-right font-semibold text-espresso">{row.value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </div>
+
+                      {/* Share / Ask / Copy Pill Row */}
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <a
+                          href={shareFamilyUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-emerald-silk/25 bg-emerald-soft px-3.5 py-2 text-[11px] font-bold text-emerald-silk transition hover:bg-emerald-silk hover:text-ivory-pure"
+                        >
+                          <Share2 className="h-3.5 w-3.5" /> Share on WhatsApp
+                        </a>
+                        <a
+                          href={askStoreUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-espresso/15 bg-ivory-pure px-3.5 py-2 text-[11px] font-bold text-espresso transition hover:border-espresso"
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" /> Ask Store
+                        </a>
+                        <button
+                          type="button"
+                          onClick={handleCopyLink}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-espresso/15 bg-ivory-pure px-3.5 py-2 text-[11px] font-bold text-espresso transition hover:border-espresso"
+                        >
+                          {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-silk" /> : <Link2 className="h-3.5 w-3.5" />}
+                          {copiedLink ? 'Copied' : 'Copy Link'}
+                        </button>
                       </div>
                     </div>
-                    <p className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-espresso-soft">
-                      <Layers className="h-3 w-3 text-emerald-silk" />
-                      <span>{activeProduct.material}</span>
-                    </p>
-                  </div>
 
-                  {/* Highlights */}
-                  <ul className="mt-4 space-y-1.5">
-                    {(activeProduct.highlights || []).map((item, i) => (
-                      <li key={i} className="flex items-start gap-2 text-xs text-espresso-soft">
-                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-silk" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                    {/* Pinned Bottom Price + Order Actions */}
+                    <div className="mt-5 border-t border-espresso/10 pt-4">
+                      <div className="flex flex-wrap items-baseline gap-2.5">
+                        <span className="price-num text-3xl font-extrabold text-espresso">
+                          {formatINR(activeProduct.offerPrice)}
+                        </span>
+                        {activeProduct.mrp > activeProduct.offerPrice && (
+                          <span className="price-num text-sm font-medium text-espresso-muted/60 line-through">
+                            {formatINR(activeProduct.mrp)}
+                          </span>
+                        )}
+                        <span className="text-[10.5px] font-semibold uppercase tracking-wider text-espresso-muted">
+                          Incl. of all taxes · + shipping
+                        </span>
+                      </div>
 
-                {/* Actions */}
-                <div className="mt-6 flex flex-col gap-2.5">
-                  <div className="flex gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (onAddToBagAndOpen) {
-                          onAddToBagAndOpen(activeProduct)
-                        } else {
-                          onAddToBag?.(activeProduct)
-                        }
-                        closeProduct()
-                      }}
-                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border-2 border-emerald-silk bg-transparent px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-emerald-silk transition hover:bg-emerald-soft"
-                    >
-                      <ShoppingBag className="h-4 w-4" /> Add to Bag
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onBuyNow?.(activeProduct)
-                        closeProduct()
-                      }}
-                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-emerald-silk px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-ivory-pure shadow-lg shadow-emerald-silk/25 transition hover:bg-emerald-deep"
-                    >
-                      Buy Now
-                    </button>
+                      <div className="mt-3 flex items-center gap-2.5">
+                        <button
+                          type="button"
+                          disabled={outOfStock}
+                          onClick={() => {
+                            const prod = activeProduct
+                            dismissModalSilently()
+                            if (onAddToBagAndOpen) {
+                              onAddToBagAndOpen(prod)
+                            } else {
+                              onAddToBag?.(prod)
+                            }
+                          }}
+                          className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full border-2 border-espresso bg-white px-4 text-xs font-bold text-espresso transition hover:bg-espresso hover:text-ivory-pure disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm"
+                        >
+                          <Plus className="h-4 w-4" />
+                          <span>{outOfStock ? 'Sold Out' : 'Add to Bag'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={outOfStock}
+                          onClick={() => {
+                            const prod = activeProduct
+                            dismissModalSilently()
+                            onBuyNow?.(prod)
+                          }}
+                          className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-emerald-silk px-4 text-xs font-bold text-ivory-pure shadow-lg shadow-emerald-silk/25 transition hover:bg-emerald-deep disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm"
+                        >
+                          Buy Now
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                  <a
-                    href={buildWhatsAppUrl(
-                      `Hi Ramya Fashions & Products! I would like to order *${activeProduct.name}* (${activeProduct.code}) priced at ${formatINR(activeProduct.offerPrice)}.`
-                    )}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center justify-center gap-2 rounded-full border border-emerald-silk/25 bg-emerald-soft px-4 py-2.5 text-xs font-bold text-emerald-silk transition hover:bg-emerald-silk hover:text-ivory-pure"
-                  >
-                    <MessageCircle className="h-4 w-4" /> Order on WhatsApp (Bulk / Single)
-                  </a>
                 </div>
               </div>
-            </div>
-          </div>,
+            )
+          })(),
           document.body
         )}
     </section>
