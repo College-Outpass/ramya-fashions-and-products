@@ -17,7 +17,7 @@ export const STORE_CONFIG = {
   whatsappDisplay: '+91 95151 89060',
   instagramHandle: '@ramya_fashions_boutique60',
   instagramUrl: 'https://www.instagram.com/ramya_fashions_boutique60',
-  domain: 'https://ramyafashionsandproducts.in',
+  domain: 'https://www.ramyafashionsandproducts.in',
   email: 'ramyafashionsboutique@gmail.com',
   // Direct UPI config (0% fee — replace with your real UPI ID, e.g. '9515189060@ybl' or 'ramyafashions@okaxis')
   upiId: '',

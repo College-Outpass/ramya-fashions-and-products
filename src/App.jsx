@@ -38,6 +38,7 @@ import WhatsAppChatbot from './components/WhatsAppChatbot'
 import CustomerAccountModal, { getActiveCustomer } from './components/CustomerAccountModal'
 import CustomerTrustSection from './components/CustomerTrustSection'
 import CustomerReviewsSection from './components/CustomerReviewsSection'
+import FaqSeoSection from './components/FaqSeoSection'
 import Products3DSection from './components/Products3DSection'
 import auto3dData from './data/autoProducts3d.generated.json'
 
@@ -298,21 +299,82 @@ export default function App() {
     return () => sub?.subscription?.unsubscribe()
   }, [])
 
-  // Support shared saree deep link (?saree=KBR-01) and policy links (?policy=returns) on first load
+  // Support shared saree deep links (?saree=KBR-01, /product/KBR-01), collection links (/collections/kubera-soft), and policy links (?policy=returns) on first load
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
+    const pathname = window.location.pathname.replace(/\/+$/, '')
+
     const policy = params.get('policy')
     if (policy && ['shipping', 'returns', 'privacy', 'terms'].includes(policy.toLowerCase())) {
       setPolicyTab(policy.toLowerCase())
     }
-    const code = params.get('saree')
+
+    const colMatch = pathname.match(/^\/collections\/([^/]+)$/i)
+    if (colMatch) {
+      const colId = decodeURIComponent(colMatch[1])
+      if (colId === '3d-products') {
+        setTimeout(() => {
+          document.getElementById('products-3d')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }, 250)
+      } else if (COLLECTIONS.some((c) => c.id === colId)) {
+        setActiveCollection(colId)
+        setTimeout(() => {
+          document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }, 250)
+      }
+      return
+    }
+
+    const prodMatch = pathname.match(/^\/product\/([^/]+)$/i)
+    const code = prodMatch ? decodeURIComponent(prodMatch[1]) : params.get('saree')
     if (!code) return
-    const target = liveSarees.find((s) => s.code.toLowerCase() === code.trim().toLowerCase())
+    const normalized = code.trim().toLowerCase()
+    const target = liveSarees.find((s) => s.code.toLowerCase() === normalized)
     if (target) {
       setLightboxSaree(target)
       setSelectedSaree(target)
+      return
+    }
+    const target3D = PRODUCTS_3D_LIST.find((p) => p.code.toLowerCase() === normalized)
+    if (target3D) {
+      setLightboxSaree(target3D)
+      setTimeout(() => {
+        document.getElementById('products-3d')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 250)
     }
   }, [liveSarees])
+
+  // Dynamically update document title & meta description for SPA navigation & SEO hygiene
+  useEffect(() => {
+    const defaultTitle =
+      'Ramya Fashions & Products — Kubera Soft Silk, Fancy, Pattu Sarees & 3D Gifts'
+    const defaultDesc =
+      'Buy direct manufacturer silk sarees online from ₹899 (incl. GST): Kubera Pattu (₹899), Kubera Soft Silk (₹999), Semi Soft Silk (₹999), Kubera Fancy & Soft Silk (₹1,099) + 3D printed return gifts (₹80). Pan-India delivery.'
+    const setMetaDesc = (content) => {
+      const el = document.querySelector('meta[name="description"]')
+      if (el) el.setAttribute('content', content)
+    }
+
+    if (lightboxSaree) {
+      const price = getSareePrice(lightboxSaree)
+      document.title = `${lightboxSaree.name} (₹${price}) | Ramya Fashions`
+      setMetaDesc(
+        `${lightboxSaree.description || lightboxSaree.name} Price: ₹${price} (incl. GST). Code: ${lightboxSaree.code}. Pan-India shipping from Ramya Fashions and Products.`
+      )
+    } else if (activeCollection) {
+      const col = COLLECTIONS.find((c) => c.id === activeCollection)
+      if (col) {
+        document.title = `${col.name} (₹${col.offerPrice}) — Ramya Fashions & Products`
+        setMetaDesc(
+          col.description ||
+            `Shop ${col.name} starting at ₹${col.offerPrice} (incl. GST) directly from Ramya Fashions and Products.`
+        )
+      }
+    } else {
+      document.title = defaultTitle
+      setMetaDesc(defaultDesc)
+    }
+  }, [lightboxSaree, activeCollection])
 
   // Persist Order Bag in localStorage so customers never lose their cart on refresh
   useEffect(() => {
@@ -640,8 +702,8 @@ export default function App() {
             </h1>
 
             <p className="mt-5 max-w-lg text-base leading-relaxed text-espresso-muted md:text-lg">
-              Every saree is more than fabric — it is timeless beauty, quiet confidence, and
-              tradition woven for the modern woman. Find the shade that feels uniquely{' '}
+              Direct manufacturer <strong className="text-espresso">Kubera Soft Silk, Fancy, Pattu &amp; Semi Soft Silk Sarees</strong> starting at{' '}
+              <strong className="text-espresso">₹899 (incl. GST)</strong> — plus 3D printed devotional return gifts. Find the shade that feels uniquely{' '}
               <strong className="text-espresso">yours.</strong>
             </p>
 
@@ -779,7 +841,7 @@ export default function App() {
               <div className="relative overflow-hidden rounded-[1.5rem]">
                 <img
                   src="/sarees/Kubera Silk Soft Sarees/8.jpeg"
-                  alt="Draped editorial look"
+                  alt="Lotus Rose and Bottle Green Kubera Soft Silk Saree draped editorial look"
                   className="aspect-[4/5] w-full object-cover object-left"
                 />
                 <div className="absolute bottom-4 left-4 rounded-full bg-espresso/90 px-4 py-1.5 text-xs font-semibold text-ivory-pure backdrop-blur-sm">
@@ -1496,6 +1558,8 @@ export default function App() {
       </section>
 
       <CustomerTrustSection />
+
+      <FaqSeoSection />
 
       {/* ============================================
           SECTION 6: FOOTER

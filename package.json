@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/sync-sarees.mjs && node scripts/sync-3d-products.mjs && vite",
-    "build": "node scripts/sync-sarees.mjs && node scripts/sync-3d-products.mjs && node scripts/generate-merchant-feed.mjs && vite build",
-    "sync-sarees": "node scripts/sync-sarees.mjs && node scripts/sync-3d-products.mjs && node scripts/generate-merchant-feed.mjs",
+    "build": "node scripts/sync-sarees.mjs && node scripts/sync-3d-products.mjs && node scripts/generate-merchant-feed.mjs && vite build && node scripts/generate-seo-assets.mjs",
+    "sync-sarees": "node scripts/sync-sarees.mjs && node scripts/sync-3d-products.mjs && node scripts/generate-merchant-feed.mjs && node scripts/generate-seo-assets.mjs",
     "sync-3d": "node scripts/sync-3d-products.mjs",
     "manage-3d": "node scripts/manage-3d-products.mjs",
     "preview": "vite preview"
