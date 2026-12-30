@@ -101,6 +101,15 @@ export default function PolicyModal({ activeTab, onChangeTab, onClose }) {
                       <strong className="price-num">₹150</strong> shipping across India.
                     </span>
                   </li>
+                  <li className="flex items-center gap-2">
+                    <span className="h-1.5 w-1.5 rounded-full bg-zari" />
+                    <span>
+                      <strong>3D Printed Products (Min. 4 pcs):</strong>{' '}
+                      <strong className="price-num">₹50</strong> (4–10 pcs) ·{' '}
+                      <strong className="price-num">₹100</strong> (11–20 pcs) ·{' '}
+                      <strong className="price-num">₹150</strong> (21+ pcs).
+                    </span>
+                  </li>
                 </ul>
               </div>
 

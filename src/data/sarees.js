@@ -560,18 +560,18 @@ export function calculateShipping(totalQty) {
   return totalQty > 2 ? STORE_CONFIG.shippingFeeAbove2 : STORE_CONFIG.shippingFeeUpTo2
 }
 
+export const MIN_3D_QTY = 4
+
 /**
  * 3D Products shipping tiers:
- *   1–3 pieces  : ₹50
- *   4–8 pieces  : ₹100 (more than 3)
- *   9–20 pieces : ₹150 (more than 8)
- *   21+ pieces  : Free (more than 20 — bulk order)
+ *   4–10 pieces  : ₹50 (minimum order 4 pieces)
+ *   11–20 pieces : ₹100 (more than 10)
+ *   21+ pieces   : ₹150 (more than 20)
  */
 export function calculate3DShipping(qty3d) {
   if (qty3d <= 0) return 0
-  if (qty3d > 20) return 0
-  if (qty3d > 8) return 150
-  if (qty3d > 3) return 100
+  if (qty3d > 20) return 150
+  if (qty3d > 10) return 100
   return 50
 }
 
@@ -599,12 +599,10 @@ export function calculateBagShipping(items = []) {
   if (isOnly3D) {
     label =
       product3dQty > 20
-        ? '21+ pcs · Bulk Free'
-        : product3dQty > 8
-          ? '9–20 pieces'
-          : product3dQty > 3
-            ? '4–8 pieces'
-            : '1–3 pieces'
+        ? '21+ pieces'
+        : product3dQty > 10
+          ? '11–20 pieces'
+          : '4–10 pieces'
   } else if (isOnlySarees) {
     label = sareeQty > 2 ? '3+ sarees' : '1–2 sarees'
   } else if (sareeQty > 0 && product3dQty > 0) {

@@ -1,6 +1,7 @@
 import { X, Plus, Minus, Trash2, MessageCircle, ShoppingBag } from 'lucide-react'
 import {
   STORE_CONFIG,
+  MIN_3D_QTY,
   formatINR,
   calculateBagShipping,
   getSareePrice,
@@ -105,6 +106,11 @@ export default function OrderBagDrawer({
                         <h3 className="font-display text-lg font-bold leading-snug text-espresso">
                           {saree.name}
                         </h3>
+                        {saree.is3DProduct && (
+                          <p className="mt-0.5 text-[10px] font-semibold text-zari-deep">
+                            Min. order: {MIN_3D_QTY} pcs
+                          </p>
+                        )}
                       </div>
                       <button
                         onClick={() => onRemove(saree.id)}
@@ -119,7 +125,8 @@ export default function OrderBagDrawer({
                       <div className="flex items-center gap-1 rounded-full border border-espresso/15 bg-ivory px-1 py-0.5">
                         <button
                           onClick={() => onUpdateQty(saree.id, qty - 1)}
-                          className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-espresso hover:text-ivory-pure"
+                          disabled={saree.is3DProduct && qty <= MIN_3D_QTY}
+                          className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-espresso hover:text-ivory-pure disabled:cursor-not-allowed disabled:opacity-35"
                           aria-label="Decrease quantity"
                         >
                           <Minus className="h-3 w-3" />

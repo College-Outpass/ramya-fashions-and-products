@@ -16,7 +16,7 @@ import {
   ChevronRight,
 } from 'lucide-react'
 import auto3d from '../data/autoProducts3d.generated.json'
-import { STORE_CONFIG, formatINR, buildWhatsAppUrl } from '../data/sarees'
+import { STORE_CONFIG, MIN_3D_QTY, formatINR, buildWhatsAppUrl } from '../data/sarees'
 import { useHorizontalScroll } from '../utils/useHorizontalScroll'
 
 const PRODUCTS_3D = Array.isArray(auto3d?.products) ? auto3d.products : []
@@ -151,7 +151,7 @@ export default function Products3DSection({ onAddToBag, onAddToBagAndOpen, onBuy
 
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-silk/20 bg-emerald-soft px-4 py-2 text-xs font-bold text-emerald-silk">
             <Sparkles className="h-3.5 w-3.5 text-zari-deep" />
-            {PRODUCTS_3D.length} Live Categories · Bulk Orders Welcome
+            {PRODUCTS_3D.length} Live Categories · Min. {MIN_3D_QTY} pcs · Bulk Orders Welcome
           </div>
         </div>
 
@@ -260,6 +260,9 @@ export default function Products3DSection({ onAddToBag, onAddToBagAndOpen, onBuy
                       {product.stock > 0 ? 'In Stock' : 'Out of Stock'}
                     </span>
                   </div>
+                  <p className="mt-1 text-[10.5px] font-semibold text-zari-deep">
+                    Min. {MIN_3D_QTY} pcs per order · ₹80/pc
+                  </p>
 
                   {/* Action Buttons */}
                   <div className="mt-4 flex gap-2 pt-1">
@@ -281,7 +284,7 @@ export default function Products3DSection({ onAddToBag, onAddToBagAndOpen, onBuy
                       }}
                       className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-emerald-silk px-3 py-2 text-[11px] font-bold text-ivory-pure shadow-md shadow-emerald-silk/20 transition hover:bg-emerald-deep"
                     >
-                      <ShoppingBag className="h-3.5 w-3.5 text-zari-bright" /> Add
+                      <ShoppingBag className="h-3.5 w-3.5 text-zari-bright" /> Add ({MIN_3D_QTY} pcs)
                     </button>
                   </div>
                 </div>
@@ -328,8 +331,9 @@ export default function Products3DSection({ onAddToBag, onAddToBagAndOpen, onBuy
                 ? { label: 'Weight', value: formatWeight(activeProduct.dimensions.weight) }
                 : null,
               activeProduct.material ? { label: 'Material', value: activeProduct.material } : null,
+              { label: 'Min. Order', value: `${MIN_3D_QTY} pieces` },
               { label: 'Dispatch', value: '24–48 hrs · 5–7 Working Days' },
-              { label: 'Shipping', value: '₹50 (1–3) · ₹100 (4–8) · ₹150 (9–20) · Free (21+ pcs)' },
+              { label: 'Shipping', value: '₹50 (4–10) · ₹100 (11–20) · ₹150 (21+ pcs)' },
             ].filter(Boolean)
 
             const shareUrl = `${window.location.origin}/#products-3d`
@@ -365,7 +369,7 @@ export default function Products3DSection({ onAddToBag, onAddToBagAndOpen, onBuy
                       </span>
                     )}
                     <span className="text-[10px] font-semibold uppercase tracking-wider text-espresso-muted sm:text-[10.5px]">
-                      Incl. of all taxes · + shipping
+                      / pc · Min. {MIN_3D_QTY} pcs · + shipping
                     </span>
                   </div>
                   {compact && savings > 0 && (

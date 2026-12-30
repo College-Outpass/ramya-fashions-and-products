@@ -54,6 +54,7 @@ import {
   CATEGORIES,
   SAREE_SHADES,
   BORDER_FILTERS,
+  MIN_3D_QTY,
   formatINR,
   buildWhatsAppUrl,
   getSareePrice,
@@ -77,7 +78,8 @@ export default function App() {
           const found =
             SAREE_SHADES.find((s) => s.id === entry?.id) ||
             PRODUCTS_3D_LIST.find((p) => p.id === entry?.id)
-          const qty = Math.max(1, Math.floor(Number(entry?.qty) || 0))
+          const minQty = found?.is3DProduct ? MIN_3D_QTY : 1
+          const qty = Math.max(minQty, Math.floor(Number(entry?.qty) || 0))
           return found && qty > 0 ? { saree: found, qty } : null
         })
         .filter(Boolean)
@@ -379,10 +381,12 @@ export default function App() {
 
   const handleAddToBag = (saree) => {
     const maxStock = saree.stock ?? 10
+    const minQty = saree.is3DProduct ? MIN_3D_QTY : 1
     if (maxStock <= 0) {
       showToast(`${saree.name} is currently out of stock`)
       return
     }
+    const addQty = Math.min(minQty, maxStock)
     setBagItems((prev) => {
       const existing = prev.find((item) => item.saree.id === saree.id)
       if (existing) {
@@ -395,9 +399,13 @@ export default function App() {
           item.saree.id === saree.id ? { ...item, qty: item.qty + 1 } : item
         )
       }
-      showToast(`Added ${saree.name} to Order Bag`)
+      showToast(
+        saree.is3DProduct
+          ? `Added ${addQty} pcs of ${saree.name} (min. ${MIN_3D_QTY} pcs)`
+          : `Added ${saree.name} to Order Bag`
+      )
       trackEvent('add_to_cart', { code: saree.code, name: saree.name })
-      return [...prev, { saree, qty: 1 }]
+      return [...prev, { saree, qty: addQty }]
     })
   }
 
@@ -410,6 +418,11 @@ export default function App() {
       prev.map((item) => {
         if (item.saree.id !== id) return item
         const maxStock = item.saree.stock ?? 10
+        const minQty = item.saree.is3DProduct ? Math.min(MIN_3D_QTY, maxStock) : 1
+        if (qty < minQty) {
+          showToast(`Minimum order for ${item.saree.name} is ${MIN_3D_QTY} pieces`)
+          return { ...item, qty: minQty }
+        }
         if (qty > maxStock) {
           showToast(`Only ${maxStock} in stock for ${item.saree.name}`)
           return { ...item, qty: maxStock }
