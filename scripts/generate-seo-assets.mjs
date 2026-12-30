@@ -219,6 +219,207 @@ function writePage(relPath, html) {
   fs.writeFileSync(filePath, html, 'utf8')
 }
 
+const BUSINESS = {
+  name: 'Ramya Fashions and Products',
+  gstin: '29BMXPM7862A1ZE',
+  email: 'ramyafashionsboutique@gmail.com',
+  phone: '+91 95151 89060',
+  whatsapp: 'https://wa.me/919515189060',
+  instagram: 'https://www.instagram.com/ramya_fashions_boutique60',
+  address: '181, Naidu Layout, Shathipura, Bangalore, Karnataka 560099, India',
+  hours: 'Mon–Sat, 10:00 AM – 7:00 PM IST',
+}
+
+const TRUST_PAGES = [
+  {
+    slug: 'contact',
+    title: 'Contact Us — Ramya Fashions and Products',
+    description:
+      'Contact Ramya Fashions and Products in Bangalore for saree orders, bulk wedding enquiries, order tracking, and customer support.',
+    heading: 'Contact Us',
+    body: `
+      <p>We are happy to help with saree shade selection, bulk/uniform wedding orders, 3D return gift enquiries, and order tracking.</p>
+      <div class="card">
+        <h2>Business Information</h2>
+        <ul>
+          <li><strong>Business Name:</strong> ${BUSINESS.name}</li>
+          <li><strong>GSTIN:</strong> ${BUSINESS.gstin}</li>
+          <li><strong>Registered Address:</strong> ${BUSINESS.address}</li>
+          <li><strong>Phone / WhatsApp:</strong> <a href="${BUSINESS.whatsapp}">${BUSINESS.phone}</a></li>
+          <li><strong>Email:</strong> <a href="mailto:${BUSINESS.email}">${BUSINESS.email}</a></li>
+          <li><strong>Support Hours:</strong> ${BUSINESS.hours}</li>
+          <li><strong>Instagram:</strong> <a href="${BUSINESS.instagram}">@ramya_fashions_boutique60</a></li>
+        </ul>
+      </div>
+      <p>For the fastest response, send us a message on WhatsApp with your Order ID or saree code.</p>
+    `,
+  },
+  {
+    slug: 'shipping-policy',
+    title: 'Shipping & Delivery Policy — Ramya Fashions and Products',
+    description:
+      'Pan-India shipping charges, dispatch time, and 5–7 working days delivery details for Ramya Fashions and Products.',
+    heading: 'Shipping & Delivery Policy',
+    body: `
+      <p>We deliver across India from our dispatch location in Bangalore, Karnataka.</p>
+      <div class="card">
+        <h2>Delivery Timeline</h2>
+        <ul>
+          <li><strong>Order Processing &amp; Dispatch:</strong> 1–2 working days after payment confirmation.</li>
+          <li><strong>Estimated Delivery Time:</strong> 5–7 working days pan-India (remote areas may take 1–2 extra days).</li>
+          <li><strong>Tracking:</strong> Courier tracking details are shared via email/WhatsApp and available inside the Track Order section on our website.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Shipping Charges (All Prices Inclusive of GST)</h2>
+        <ul>
+          <li><strong>Sarees (1–2 sarees):</strong> ₹100 flat shipping</li>
+          <li><strong>Sarees (3+ sarees):</strong> ₹150 flat shipping</li>
+          <li><strong>3D Printed Products (4–10 pcs):</strong> ₹50 shipping</li>
+          <li><strong>3D Printed Products (11–20 pcs):</strong> ₹100 shipping</li>
+          <li><strong>3D Printed Products (21+ pcs):</strong> ₹150 shipping</li>
+        </ul>
+      </div>
+      <p>If your parcel is delayed or damaged in transit, please contact us at <a href="mailto:${BUSINESS.email}">${BUSINESS.email}</a> or WhatsApp <a href="${BUSINESS.whatsapp}">${BUSINESS.phone}</a>.</p>
+    `,
+  },
+  {
+    slug: 'return-policy',
+    title: 'Return & Refund Policy — Ramya Fashions and Products',
+    description:
+      'Return, replacement, and refund policy for Ramya Fashions and Products: damage/defect only with uncut unboxing video.',
+    heading: 'Return & Refund Policy',
+    body: `
+      <p>Every saree and 3D printed product is hand-checked before packing. Please read our return policy carefully before placing an order.</p>
+      <div class="card">
+        <h2>Eligibility for Return / Replacement</h2>
+        <ul>
+          <li><strong>Damage / Defect Only:</strong> Returns or replacements are accepted strictly for damaged, defective, or wrong items received.</li>
+          <li><strong>Not Eligible:</strong> No returns or exchanges for personal dislike, minor colour/shade variation due to screen lighting, or change of mind.</li>
+          <li><strong>Mandatory Proof:</strong> An <strong>uncut, continuous start-to-end unboxing video</strong> (no pause, no cuts, no blur, showing the sealed parcel label first) is mandatory to claim any damage or missing-item issue.</li>
+          <li><strong>Reporting Window:</strong> Please report the issue within <strong>3 days of delivery</strong> on WhatsApp (<a href="${BUSINESS.whatsapp}">${BUSINESS.phone}</a>) or email (<a href="mailto:${BUSINESS.email}">${BUSINESS.email}</a>).</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Refund &amp; Return Process</h2>
+        <p>Please wait for our team's approval before shipping any parcel back. Once approved and the returned item is received and inspected, refunds or replacements are processed within 5–7 working days to the original payment method.</p>
+        <p><strong>Return Address:</strong><br/>${BUSINESS.name}<br/>${BUSINESS.address}<br/>Phone: ${BUSINESS.phone}</p>
+      </div>
+    `,
+  },
+  {
+    slug: 'privacy-policy',
+    title: 'Privacy Policy — Ramya Fashions and Products',
+    description:
+      'How Ramya Fashions and Products collects, uses, and protects your personal information when shopping online.',
+    heading: 'Privacy Policy',
+    body: `
+      <p>At ${BUSINESS.name}, we respect your privacy and collect only the information needed to fulfill your orders and support you.</p>
+      <div class="card">
+        <h2>Information We Collect</h2>
+        <ul>
+          <li>Name, phone number, email address, and shipping address provided during checkout or order enquiry.</li>
+          <li>Order history and communication you send to our support team.</li>
+          <li>We do <strong>not</strong> store your card, UPI PIN, or banking passwords. Payments are processed securely through our payment gateway.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>How We Use Your Information</h2>
+        <ul>
+          <li>To process, pack, ship, and provide tracking updates for your orders.</li>
+          <li>To respond to customer service, bulk enquiry, or return requests.</li>
+          <li>We never sell or rent your personal data to third parties.</li>
+        </ul>
+      </div>
+      <p>For any privacy questions or data deletion requests, email <a href="mailto:${BUSINESS.email}">${BUSINESS.email}</a>.</p>
+    `,
+  },
+  {
+    slug: 'terms-and-conditions',
+    title: 'Terms & Conditions — Ramya Fashions and Products',
+    description:
+      'Terms and conditions governing orders, GST pricing, shipping, and returns at Ramya Fashions and Products.',
+    heading: 'Terms & Conditions',
+    body: `
+      <p>By accessing or placing an order on <strong>www.ramyafashionsandproducts.in</strong>, you agree to the following terms with ${BUSINESS.name} (GSTIN: ${BUSINESS.gstin}).</p>
+      <div class="card">
+        <h2>Orders &amp; Pricing</h2>
+        <ul>
+          <li>All product prices listed on the website are in Indian Rupees (INR) and <strong>inclusive of all taxes (GST)</strong>. Shipping charges are shown clearly at checkout.</li>
+          <li>Slight colour/lighting variation between photos and real products is normal for woven zari silk sarees.</li>
+          <li>Orders are confirmed only after payment verification. We reserve the right to cancel and fully refund any order if an item goes out of stock.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Governing Law &amp; Contact</h2>
+        <p>These terms are governed by the laws of India under the jurisdiction of Bangalore, Karnataka. For support, reach us at <a href="mailto:${BUSINESS.email}">${BUSINESS.email}</a> or ${BUSINESS.phone}.</p>
+      </div>
+    `,
+  },
+]
+
+function renderTrustPageHtml(page) {
+  const canonical = `${SITE}/${page.slug}/`
+  const navLinks = TRUST_PAGES.map(
+    (p) =>
+      `<a href="/${p.slug}/"${p.slug === page.slug ? ' class="active"' : ''}>${escHtml(p.heading)}</a>`
+  ).join('\n        ')
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="index, follow" />
+    <link rel="icon" type="image/jpeg" href="/brand-logo.jpg" />
+    <title>${escHtml(page.title)}</title>
+    <meta name="description" content="${escHtml(page.description)}" />
+    <link rel="canonical" href="${escHtml(canonical)}" />
+    <style>
+      body{margin:0;background:#FBF7F0;color:#221713;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;line-height:1.65}
+      header{background:#1B120F;color:#FBF7F0;padding:18px 20px;border-bottom:2px solid #C89B3C}
+      header .inner{max-width:900px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+      header a{color:#F3DC9B;text-decoration:none;font-weight:700;font-size:14px}
+      main{max-width:900px;margin:0 auto;padding:36px 20px 60px}
+      h1{font-family:Georgia,serif;font-size:34px;margin:0 0 12px;color:#221713}
+      h2{font-family:Georgia,serif;font-size:21px;margin:0 0 10px;color:#144532}
+      p,li{font-size:15px;color:#46352E}
+      ul{margin:8px 0 0;padding-left:20px}
+      li{margin-bottom:6px}
+      .card{background:#FFFDF9;border:1px solid rgba(200,155,60,0.35);border-radius:16px;padding:20px 24px;margin:20px 0;box-shadow:0 4px 16px rgba(34,23,19,0.05)}
+      a{color:#144532;font-weight:600}
+      .back{display:inline-block;margin-bottom:18px;padding:9px 18px;border-radius:999px;background:#144532;color:#FFFDF9;text-decoration:none;font-size:13px}
+      footer{background:#1B120F;color:#E6D7C3;padding:26px 20px;text-align:center;font-size:13px}
+      footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-bottom:12px}
+      footer a{color:#F3DC9B;text-decoration:none;font-weight:500}
+      footer a.active{text-decoration:underline}
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="inner">
+        <a href="/">RAMYA FASHIONS &amp; PRODUCTS</a>
+        <a href="/">← Back to Shop</a>
+      </div>
+    </header>
+    <main>
+      <a class="back" href="/">← Back to Store</a>
+      <h1>${escHtml(page.heading)}</h1>
+      ${page.body}
+    </main>
+    <footer>
+      <nav>
+        ${navLinks}
+      </nav>
+      <p style="color:#E6D7C3;margin:4px 0;">${escHtml(BUSINESS.name)} · GSTIN: ${escHtml(BUSINESS.gstin)}</p>
+      <p style="color:#C9B9A6;margin:4px 0;">${escHtml(BUSINESS.address)} · ${escHtml(BUSINESS.hours)}</p>
+      <p style="color:#C9B9A6;margin:4px 0;">Phone/WhatsApp: ${escHtml(BUSINESS.phone)} · Email: ${escHtml(BUSINESS.email)}</p>
+    </footer>
+  </body>
+</html>
+`
+}
+
 function buildSitemap(collections, products) {
   const urls = []
 
@@ -255,12 +456,12 @@ function buildSitemap(collections, products) {
   </url>`)
   }
 
-  for (const policy of ['shipping', 'returns', 'privacy', 'terms']) {
+  for (const page of TRUST_PAGES) {
     urls.push(`  <url>
-    <loc>${SITE}/?policy=${policy}</loc>
+    <loc>${SITE}/${page.slug}/</loc>
     <lastmod>${TODAY}</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
+    <priority>0.5</priority>
   </url>`)
   }
 
@@ -508,8 +709,13 @@ ${colProducts
     writePage(`product/${p.code}/index.html`, html)
   }
 
+  // 5. Generate standalone crawlable policy & Contact HTML pages (for Google Merchant Center trust checks)
+  for (const page of TRUST_PAGES) {
+    writePage(`${page.slug}/index.html`, renderTrustPageHtml(page))
+  }
+
   console.log(
-    `[seo] Generated ${collections.length} collection page(s) and ${products.length} product page(s) in dist/.`
+    `[seo] Generated ${collections.length} collection page(s), ${products.length} product page(s), and ${TRUST_PAGES.length} policy/contact page(s) in dist/.`
   )
 }
 

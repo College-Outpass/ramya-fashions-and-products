@@ -1713,9 +1713,14 @@ export default function App() {
                   <span className="price-num">{STORE_CONFIG.whatsappDisplay}</span>
                 </a>
               </li>
-              <li className="flex items-center gap-2.5">
-                <MapPin className="h-4 w-4 text-zari-bright" />
-                <span>{STORE_CONFIG.location}</span>
+              <li className="flex items-start gap-2.5">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-zari-bright" />
+                <span>
+                  {STORE_CONFIG.address}
+                  <span className="mt-1 block text-xs text-ivory-sand/65">
+                    {STORE_CONFIG.supportHours}
+                  </span>
+                </span>
               </li>
             </ul>
             <a
@@ -1734,30 +1739,36 @@ export default function App() {
 
         <div className="border-t border-ivory/10 px-5 py-5 text-center text-xs text-ivory-sand/55">
           <div className="mb-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] font-medium text-ivory-sand/75">
-            <button
-              onClick={() => setPolicyTab('shipping')}
+            <a
+              href="/contact/"
+              className="transition hover:text-zari-bright"
+            >
+              Contact Us
+            </a>
+            <a
+              href="/shipping-policy/"
               className="transition hover:text-zari-bright"
             >
               Shipping &amp; Delivery
-            </button>
-            <button
-              onClick={() => setPolicyTab('returns')}
+            </a>
+            <a
+              href="/return-policy/"
               className="transition hover:text-zari-bright"
             >
               Return &amp; Refund Policy
-            </button>
-            <button
-              onClick={() => setPolicyTab('privacy')}
+            </a>
+            <a
+              href="/privacy-policy/"
               className="transition hover:text-zari-bright"
             >
               Privacy Policy
-            </button>
-            <button
-              onClick={() => setPolicyTab('terms')}
+            </a>
+            <a
+              href="/terms-and-conditions/"
               className="transition hover:text-zari-bright"
             >
               Terms &amp; Conditions
-            </button>
+            </a>
             <button
               onClick={() => setTrackingOpen(true)}
               className="transition hover:text-zari-bright"

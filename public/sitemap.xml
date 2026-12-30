@@ -998,27 +998,33 @@
     </image:image>
   </url>
   <url>
-    <loc>https://www.ramyafashionsandproducts.in/?policy=shipping</loc>
+    <loc>https://www.ramyafashionsandproducts.in/contact/</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
+    <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://www.ramyafashionsandproducts.in/?policy=returns</loc>
+    <loc>https://www.ramyafashionsandproducts.in/shipping-policy/</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
+    <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://www.ramyafashionsandproducts.in/?policy=privacy</loc>
+    <loc>https://www.ramyafashionsandproducts.in/return-policy/</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
+    <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://www.ramyafashionsandproducts.in/?policy=terms</loc>
+    <loc>https://www.ramyafashionsandproducts.in/privacy-policy/</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://www.ramyafashionsandproducts.in/terms-and-conditions/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
   </url>
 </urlset>
