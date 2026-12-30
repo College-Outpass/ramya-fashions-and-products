@@ -226,7 +226,7 @@ const BUSINESS = {
   phone: '+91 95151 89060',
   whatsapp: 'https://wa.me/919515189060',
   instagram: 'https://www.instagram.com/ramya_fashions_boutique60',
-  address: '181, Naidu Layout, Shathipura, Bangalore, Karnataka 560099, India',
+  address: '181, Naidu Layout, Santhipura, Bangalore, Karnataka 560099, India',
   hours: 'Mon–Sat, 10:00 AM – 7:00 PM IST',
 }
 

@@ -25,13 +25,13 @@ export const STORE_CONFIG = {
   // Flat shipping rule: ₹100 for 1–2 sarees, ₹150 for 3+ sarees
   shippingFeeUpTo2: 100,
   shippingFeeAbove2: 150,
-  address: '181, Naidu Layout, Shathipura, Bangalore, Karnataka 560099, India',
-  streetAddress: '181, Naidu Layout, Shathipura',
+  address: '181, Naidu Layout, Santhipura, Bangalore, Karnataka 560099, India',
+  streetAddress: '181, Naidu Layout, Santhipura',
   city: 'Bangalore',
   state: 'Karnataka',
   pincode: '560099',
   supportHours: 'Mon–Sat, 10:00 AM – 7:00 PM IST',
-  location: '181, Naidu Layout, Shathipura, Bangalore, Karnataka 560099, India',
+  location: '181, Naidu Layout, Santhipura, Bangalore, Karnataka 560099, India',
 }
 
 const SOFT_SILK_DIR = '/sarees/Kubera Silk Soft Sarees'
