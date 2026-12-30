@@ -19,6 +19,8 @@ import {
   buildWhatsAppUrl,
 } from '../data/sarees'
 
+import ModalReviewsStrip from './ModalReviewsStrip'
+
 export default function LightboxModal({
   saree,
   isWishlisted = false,
@@ -26,6 +28,8 @@ export default function LightboxModal({
   onClose,
   onAddToBag,
   onBuyNow,
+  reviews = [],
+  onWriteReview,
 }) {
   const views = saree
     ? [
@@ -103,13 +107,11 @@ export default function LightboxModal({
     },
   ]
 
-  const ActionBar = ({ compact = false }) => (
-    <div className={compact ? '' : 'mt-5 border-t border-espresso/10 pt-4'}>
+  const ActionBar = () => (
+    <div>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="flex items-baseline gap-2">
-          <span
-            className={`price-num font-extrabold text-espresso ${compact ? 'text-2xl' : 'text-3xl'}`}
-          >
+        <div className="flex flex-wrap items-baseline gap-2">
+          <span className="price-num text-2xl font-extrabold text-espresso md:text-3xl">
             {formatINR(offerPrice)}
           </span>
           <span className="price-num text-xs font-medium text-espresso-muted/60 line-through sm:text-sm">
@@ -119,14 +121,14 @@ export default function LightboxModal({
             {STORE_CONFIG.shippingNote}
           </span>
         </div>
-        {compact && savings > 0 && (
+        {savings > 0 && (
           <span className="zari-shimmer rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-espresso-deep">
             Save {formatINR(savings)}
           </span>
         )}
       </div>
 
-      <div className="mt-2.5 flex items-center gap-2 sm:mt-3.5">
+      <div className="mt-2.5 flex items-center gap-2 sm:mt-3">
         {onToggleWishlist && (
           <button
             type="button"
@@ -177,7 +179,7 @@ export default function LightboxModal({
         onClick={onClose}
       />
 
-      <div className="relative z-10 flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-[1.75rem] border border-zari/30 bg-ivory text-espresso shadow-2xl sm:rounded-[2rem] md:grid md:max-h-[88vh] md:grid-cols-[1.08fr_1fr]">
+      <div className="relative z-10 flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-[1.75rem] border border-zari/30 bg-ivory text-espresso shadow-2xl sm:rounded-[2rem] md:grid md:h-[86vh] md:max-h-[720px] md:grid-cols-[1.08fr_1fr] md:grid-rows-[minmax(0,1fr)]">
         <button
           type="button"
           onClick={onClose}
@@ -187,10 +189,10 @@ export default function LightboxModal({
           <X className="h-4 w-4" />
         </button>
 
-        {/* Scrollable wrapper on mobile; collapses via md:contents on desktop */}
+        {/* Scrollable wrapper on mobile; right column scrolls independently on desktop with pinned footer */}
         <div className="flex-1 overflow-y-auto md:contents">
           {/* Image column */}
-          <div className="relative flex flex-col items-center justify-center gap-3 bg-ivory-warm p-3.5 pt-4 md:p-5">
+          <div className="relative flex flex-col items-center justify-center gap-3 bg-ivory-warm p-3.5 pt-4 md:overflow-hidden md:p-5">
             <div className="relative flex w-full items-center justify-center">
               <img
                 src={activeView.src}
@@ -241,8 +243,8 @@ export default function LightboxModal({
           </div>
 
           {/* Details column */}
-          <div className="flex flex-col justify-between p-4 sm:p-5 md:overflow-y-auto md:p-7">
-            <div>
+          <div className="flex flex-col md:h-full md:min-h-0 md:overflow-hidden">
+            <div className="p-4 sm:p-5 md:flex-1 md:overflow-y-auto md:p-7 md:pb-5">
               <div className="flex flex-wrap items-center gap-1.5 md:gap-2 md:pr-8">
                 <span className="rounded-full bg-espresso px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ivory-pure sm:px-3 sm:text-[11px]">
                   {saree.code}
@@ -323,10 +325,23 @@ export default function LightboxModal({
                   )}
                 </button>
               </div>
+              {/* Customer Reviews for Sarees */}
+              <ModalReviewsStrip
+                reviews={reviews}
+                is3DProduct={false}
+                onWriteReview={
+                  onWriteReview
+                    ? () => {
+                        onClose()
+                        onWriteReview()
+                      }
+                    : undefined
+                }
+              />
             </div>
 
-            {/* Desktop-only action bar (mobile uses sticky bottom bar below) */}
-            <div className="hidden md:block">
+            {/* Sticky desktop-only action bar — always visible with Price, Heart, Bag & Buy Now */}
+            <div className="hidden shrink-0 border-t border-espresso/12 bg-ivory-pure px-6 py-4 shadow-[0_-8px_24px_-12px_rgba(34,23,19,0.16)] md:block">
               <ActionBar />
             </div>
           </div>
@@ -334,7 +349,7 @@ export default function LightboxModal({
 
         {/* Sticky mobile-only bottom order bar — always visible with Price, Heart, Bag & Buy Now */}
         <div className="shrink-0 border-t border-espresso/12 bg-ivory-pure px-4 pb-4 pt-3 shadow-[0_-8px_24px_-12px_rgba(34,23,19,0.22)] md:hidden">
-          <ActionBar compact />
+          <ActionBar />
         </div>
       </div>
     </div>

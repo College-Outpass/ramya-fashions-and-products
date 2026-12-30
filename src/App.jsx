@@ -1391,6 +1391,8 @@ export default function App() {
           SECTION 4B: 3D PRINTED PRODUCTS (SECOND CATEGORY)
       ============================================= */}
       <Products3DSection
+        reviews={reviews}
+        onWriteReview={() => setReviewModalOpen(true)}
         onAddToBag={handleAddToBag}
         onAddToBagAndOpen={(product) => {
           handleAddToBag(product)
@@ -1747,6 +1749,8 @@ export default function App() {
 
       <LightboxModal
         saree={lightboxSaree}
+        reviews={reviews}
+        onWriteReview={() => setReviewModalOpen(true)}
         isWishlisted={lightboxSaree ? wishlistIds.includes(lightboxSaree.id) : false}
         onToggleWishlist={handleToggleWishlist}
         onClose={() => setLightboxSaree(null)}

@@ -18,6 +18,7 @@ import {
 import auto3d from '../data/autoProducts3d.generated.json'
 import { STORE_CONFIG, MIN_3D_QTY, formatINR, buildWhatsAppUrl } from '../data/sarees'
 import { useHorizontalScroll } from '../utils/useHorizontalScroll'
+import ModalReviewsStrip from './ModalReviewsStrip'
 
 const PRODUCTS_3D = Array.isArray(auto3d?.products) ? auto3d.products : []
 
@@ -26,7 +27,13 @@ function getDiscountPct(mrp, offer) {
   return Math.round(((mrp - offer) / mrp) * 100)
 }
 
-export default function Products3DSection({ onAddToBag, onAddToBagAndOpen, onBuyNow }) {
+export default function Products3DSection({
+  onAddToBag,
+  onAddToBagAndOpen,
+  onBuyNow,
+  reviews = [],
+  onWriteReview,
+}) {
   const [activeProduct, setActiveProduct] = useState(null)
   const [mediaIndex, setMediaIndex] = useState(0)
   const [copiedLink, setCopiedLink] = useState(false)
@@ -423,7 +430,7 @@ export default function Products3DSection({ onAddToBag, onAddToBagAndOpen, onBuy
                 onClick={closeProduct}
               >
                 <div
-                  className="relative flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-[1.75rem] border border-zari/30 bg-ivory-pure text-espresso shadow-2xl sm:rounded-[2rem] md:grid md:max-h-[88vh] md:grid-cols-[1.02fr_1fr]"
+                  className="relative flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-[1.75rem] border border-zari/30 bg-ivory-pure text-espresso shadow-2xl sm:rounded-[2rem] md:grid md:h-[86vh] md:max-h-[740px] md:grid-cols-[1.02fr_1fr] md:grid-rows-[minmax(0,1fr)]"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {/* Dark circular close button matching Saree modal */}
@@ -490,8 +497,8 @@ export default function Products3DSection({ onAddToBag, onAddToBagAndOpen, onBuy
                     </div>
 
                     {/* Right: Clean Editorial Details */}
-                    <div className="flex flex-col justify-between bg-ivory-pure p-4 sm:p-6 md:max-h-[88vh] md:overflow-y-auto md:p-8">
-                      <div>
+                    <div className="flex flex-col bg-ivory-pure md:h-full md:min-h-0 md:overflow-hidden">
+                      <div className="p-4 sm:p-6 md:flex-1 md:overflow-y-auto md:p-8 md:pb-5">
                         {/* Top Badge Pills */}
                         <div className="flex flex-wrap items-center gap-1.5 md:gap-2 md:pr-10">
                           <span className="rounded-full bg-espresso px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-ivory-pure sm:px-3 sm:py-1 sm:text-[11px]">
@@ -560,11 +567,24 @@ export default function Products3DSection({ onAddToBag, onAddToBagAndOpen, onBuy
                             {copiedLink ? 'Copied' : 'Copy Link'}
                           </button>
                         </div>
+                        {/* Customer Reviews (shown only when 3D product reviews exist) */}
+                        <ModalReviewsStrip
+                          reviews={reviews}
+                          is3DProduct={true}
+                          onWriteReview={
+                            onWriteReview
+                              ? () => {
+                                  dismissModalSilently()
+                                  onWriteReview()
+                                }
+                              : undefined
+                          }
+                        />
                       </div>
 
-                      {/* Desktop-only action bar (mobile uses sticky bottom bar below) */}
-                      <div className="hidden md:block">
-                        {renderActionBar(false)}
+                      {/* Sticky desktop-only action bar — always visible with Price, Save, Bag & Buy Now */}
+                      <div className="hidden shrink-0 border-t border-espresso/12 bg-ivory-pure px-8 py-4 shadow-[0_-8px_24px_-12px_rgba(34,23,19,0.16)] md:block">
+                        {renderActionBar(true)}
                       </div>
                     </div>
                   </div>
