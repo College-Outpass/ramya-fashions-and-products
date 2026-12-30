@@ -459,11 +459,16 @@ export const FANCY_SILK_SHADES = [
 // Auto-discovered sarees from any extra folders placed inside public/sarees/
 export const AUTO_SAREE_SHADES = Array.isArray(autoData?.shades) ? autoData.shades : []
 
+// ID of the most recently posted saree collection (used by HeroSpotlightDeck)
+export const LATEST_COLLECTION_ID = autoData?.latestCollectionId || null
+
 // All live sarees across every active collection
 export const SAREE_SHADES = [...SOFT_SILK_SHADES, ...FANCY_SILK_SHADES, ...AUTO_SAREE_SHADES]
 
-const AUTO_LIVE_CATEGORIES = (Array.isArray(autoData?.collections) ? autoData.collections : []).map(
-  (col) => ({
+const AUTO_LIVE_CATEGORIES = (Array.isArray(autoData?.collections) ? autoData.collections : [])
+  .slice()
+  .sort((a, b) => String(a.latestImageTime || '').localeCompare(String(b.latestImageTime || '')))
+  .map((col) => ({
     id: col.id,
     collectionId: col.id,
     name: col.shortName || col.name,
@@ -471,9 +476,8 @@ const AUTO_LIVE_CATEGORIES = (Array.isArray(autoData?.collections) ? autoData.co
     image: col.coverImage,
     status: 'live',
     target: '#collection',
-    badge: 'New · Live',
-  })
-)
+    badge: col.id === LATEST_COLLECTION_ID ? 'Latest · Live' : 'New · Live',
+  }))
 
 export const CATEGORIES = [
   ...[...AUTO_LIVE_CATEGORIES].reverse(),

@@ -144,8 +144,10 @@ function main() {
     // Deduplicate identical images via MD5
     const seenHashes = new Set()
     const uniqueFiles = []
+    let latestImageMtimeMs = 0
     for (const file of files) {
-      const buf = fs.readFileSync(path.join(folderPath, file))
+      const fullPath = path.join(folderPath, file)
+      const buf = fs.readFileSync(fullPath)
       const hash = crypto.createHash('md5').update(buf).digest('hex')
       if (seenHashes.has(hash)) {
         console.log(`[sync-sarees] Skipped duplicate image: ${folderName}/${file}`)
@@ -153,6 +155,8 @@ function main() {
       }
       seenHashes.add(hash)
       uniqueFiles.push(file)
+      const mtimeMs = fs.statSync(fullPath).mtimeMs
+      if (mtimeMs > latestImageMtimeMs) latestImageMtimeMs = mtimeMs
     }
 
     const details = parseDetailsTxt(path.join(folderPath, 'Details.txt'), folderName)
@@ -182,6 +186,7 @@ function main() {
       ],
       coverImage: `/sarees/${folderName}/${uniqueFiles[0]}`,
       count: uniqueFiles.length,
+      latestImageTime: latestImageMtimeMs ? new Date(latestImageMtimeMs).toISOString() : null,
     })
 
     uniqueFiles.forEach((file, idx) => {
@@ -209,10 +214,15 @@ function main() {
     })
   }
 
+  const latestCollection = collections
+    .slice()
+    .sort((a, b) => String(b.latestImageTime || '').localeCompare(String(a.latestImageTime || '')))[0]
+  const latestCollectionId = latestCollection ? latestCollection.id : null
+
   const outJsonPath = path.join(ROOT, 'src', 'data', 'autoCollections.generated.json')
   fs.writeFileSync(
     outJsonPath,
-    JSON.stringify({ collections, shades }, null, 2) + '\n',
+    JSON.stringify({ latestCollectionId, collections, shades }, null, 2) + '\n',
     'utf8'
   )
 

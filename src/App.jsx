@@ -53,6 +53,7 @@ import {
   COLLECTIONS,
   CATEGORIES,
   SAREE_SHADES,
+  LATEST_COLLECTION_ID,
   BORDER_FILTERS,
   MIN_3D_QTY,
   formatINR,
@@ -482,14 +483,16 @@ export default function App() {
     setBagOpen(true)
   }
 
-  // Top 5 striking colors across both collections for the hero spotlight deck
-  const spotlightSarees = useMemo(
-    () =>
-      ['KBR-01', 'KBF-01', 'KBR-03', 'KBF-13', 'KBF-04']
-        .map((code) => liveSarees.find((s) => s.code === code))
-        .filter(Boolean),
-    [liveSarees]
-  )
+  // Always show only the latest posted saree collection in the main hero spotlight deck
+  const spotlightSarees = useMemo(() => {
+    if (LATEST_COLLECTION_ID) {
+      const latest = liveSarees.filter((s) => s.collectionId === LATEST_COLLECTION_ID)
+      if (latest.length > 0) return latest
+    }
+    return ['KBR-01', 'KBF-01', 'KBR-03', 'KBF-13', 'KBF-04']
+      .map((code) => liveSarees.find((s) => s.code === code))
+      .filter(Boolean)
+  }, [liveSarees])
 
   const activeCollectionMeta = useMemo(
     () => (activeCollection ? COLLECTIONS.find((c) => c.id === activeCollection) || null : null),

@@ -145,19 +145,25 @@ export default function HeroSpotlightDeck({ sarees, onSelectSaree }) {
           <ChevronLeft className="h-4 w-4" />
         </button>
 
-        <div className="flex items-center gap-1.5">
-          {sarees.map((s, i) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => goTo(i)}
-              aria-label={`Show ${s.name}`}
-              className={`h-2 rounded-full transition-all duration-300 ${
-                i === index ? 'w-6 bg-emerald-silk' : 'w-2 bg-espresso/25 hover:bg-zari'
-              }`}
-            />
-          ))}
-        </div>
+        {sarees.length <= 8 ? (
+          <div className="flex items-center gap-1.5">
+            {sarees.map((s, i) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => goTo(i)}
+                aria-label={`Show ${s.name}`}
+                className={`h-2 rounded-full transition-all duration-300 ${
+                  i === index ? 'w-6 bg-emerald-silk' : 'w-2 bg-espresso/25 hover:bg-zari'
+                }`}
+              />
+            ))}
+          </div>
+        ) : (
+          <span className="min-w-[3.5rem] text-center text-xs font-bold tracking-wider text-espresso">
+            {index + 1} <span className="text-espresso-muted/60">/ {sarees.length}</span>
+          </span>
+        )}
 
         <button
           type="button"
