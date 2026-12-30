@@ -84,14 +84,16 @@ function buildAutoCaption(selectedSarees, seedOffset = 0) {
   if (!selectedSarees || selectedSarees.length === 0) return ''
   const colNames = [...new Set(selectedSarees.map((s) => s.collectionName || 'Soft Silk Sarees'))]
   const colLabel = colNames.join(' & ')
-  const prices = selectedSarees.map((s) => getSareePrice(s)).filter(Boolean)
+  const shippingFee = STORE_CONFIG.shippingFeeUpTo2 || 100
+  const getTotalWithShipping = (s) => getSareePrice(s) + (s?.is3DProduct ? 50 : shippingFee)
+  const prices = selectedSarees.map((s) => getTotalWithShipping(s)).filter(Boolean)
   const minPrice = prices.length ? Math.min(...prices) : null
   const maxPrice = prices.length ? Math.max(...prices) : null
   const priceHeadline =
     minPrice && maxPrice
       ? minPrice === maxPrice
-        ? `at just ${formatINR(minPrice)}`
-        : `from ${formatINR(minPrice)} – ${formatINR(maxPrice)}`
+        ? `at just ${formatINR(minPrice)} (shipping included)`
+        : `from ${formatINR(minPrice)} – ${formatINR(maxPrice)} (shipping included)`
       : ''
 
   const first = selectedSarees[0]
@@ -116,7 +118,7 @@ function buildAutoCaption(selectedSarees, seedOffset = 0) {
     `✨ ${first.name || first.code} — ${colLabel} ${priceHeadline}`,
     `💫 Spotlight Shade: ${first.name || first.code} (${first.code}) ${priceHeadline}`,
     `🌸 Drape Perfection: ${first.name || first.code} in ${colLabel}`,
-    `👑 Back in Focus: ${first.name || first.code} — Only ${formatINR(getSareePrice(first))}`,
+    `👑 Back in Focus: ${first.name || first.code} — Only ${formatINR(getTotalWithShipping(first))} (shipping included)`,
     `🎀 Stand Out in ${first.name || first.code} | ${colLabel}`,
   ]
 
@@ -133,7 +135,7 @@ function buildAutoCaption(selectedSarees, seedOffset = 0) {
 
   const singleIntros = [
     `Make a graceful entrance in ${first.name || first.code} from our ${colLabel} line. Designed with ${borderHint} charm, crisp zari weaving, and a soft, comfortable fall for long festive hours.${first.description ? `\n\n${first.description}` : ''}`,
-    `If classic elegance is your vibe, ${first.name || first.code} deserves a spot in your wardrobe. Smooth texture, radiant pallu sheen, and direct manufacturer pricing at ${formatINR(getSareePrice(first))}.${first.description ? `\n\n${first.description}` : ''}`,
+    `If classic elegance is your vibe, ${first.name || first.code} deserves a spot in your wardrobe. Smooth texture, radiant pallu sheen, and direct manufacturer pricing at ${formatINR(getTotalWithShipping(first))} (shipping included).${first.description ? `\n\n${first.description}` : ''}`,
     `A true showstopper for weddings, poojas, and special gatherings — ${first.name || first.code} (${first.code}) pairs rich traditional motifs with an easy lightweight drape.${first.description ? `\n\n${first.description}` : ''}`,
     `One shade that never goes out of style: ${first.name || first.code}. Complete with lustrous zari border detailing and a matching contrast blouse piece, ready to ship across India.${first.description ? `\n\n${first.description}` : ''}`,
   ]
@@ -160,8 +162,8 @@ function buildAutoCaption(selectedSarees, seedOffset = 0) {
   const cta = ctas[(h >> 6) % ctas.length]
 
   const lines = selectedSarees.slice(0, 10).map((s) => {
-    const price = formatINR(getSareePrice(s))
-    return `• ${s.code}${s.name ? ` — ${s.name}` : ''} | ${price}`
+    const price = formatINR(getTotalWithShipping(s))
+    return `• ${s.code}${s.name ? ` — ${s.name}` : ''} | ${price} (shipping included)`
   })
 
   const orderLink =
@@ -179,7 +181,7 @@ function buildAutoCaption(selectedSarees, seedOffset = 0) {
     ...lines,
     '',
     cta,
-    '🚚 Delivery in 5–7 working days across India',
+    '🚚 Shipping included · Delivery in 5–7 working days across India',
     `🛍️ Order online: ${orderLink}`,
     `📲 WhatsApp enquiry: ${whatsapp}`,
     '',
