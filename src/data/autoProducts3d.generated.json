@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T12:23:31.936Z",
+  "generatedAt": "2026-12-31T09:29:10.979Z",
   "products": [
     {
       "id": "hanuman-keychain",
@@ -39,6 +39,51 @@
         "/3D Products/Hanuman Key chains/4.jpeg"
       ],
       "videos": [],
+      "is3DProduct": true
+    },
+    {
+      "id": "kalasham-kumkum-box",
+      "folderName": "Kalasham Kumkum Box",
+      "code": "3DP-05",
+      "name": "Kalasham Kumkum Box",
+      "shortName": "Kalasham Box",
+      "collectionId": "3d-products",
+      "collectionName": "3D Printed Products",
+      "category": "3D Printed Products",
+      "borderFamily": "3D Printed · Pooja Decor",
+      "tag": "3D Printed · Pooja Decor",
+      "badge": "New Launch · Festive Return Gift",
+      "mrp": 249,
+      "offerPrice": 80,
+      "stock": 50,
+      "material": "Silk-Gold, Green & Brown 3D Filament",
+      "dimensions": {
+        "height": "6.3",
+        "width": "5.2",
+        "depth": "3.2 cm opening",
+        "weight": "Update via .bat"
+      },
+      "shortDescription": "Miniature silk-gold Kalasham pot with sculpted mango leaves, textured coconut lid & twist-open screw threads for storing kumkum or haldi.",
+      "description": "Celebrate auspicious traditions with this miniature 3D-printed Kalasham Kumkum Box. Crafted in luminous silk-gold with delicate embossed motifs, it features a vibrant green mango-leaf crown and textured brown coconut top. Simply twist the gold rim to open the smooth screw-threaded lid and store kumkum, haldi (pasupu), or akshata securely. Compact, reusable, and perfect for Varalakshmi Vratham, housewarmings, weddings, Navratri, and tambulam return gifts.",
+      "highlights": [
+        "Twist-to-open screw-thread lid keeps kumkum secure",
+        "Lustrous silk-gold pot with green leaves & coconut crown",
+        "Compact miniature size (6.3 cm H × 5.2 cm W, 3.2 cm opening)",
+        "Ideal for weddings, poojas, festivals & bulk return gifts"
+      ],
+      "image": "/3D Products/Kalasham Kumkum Box/Centered Kalasham on White Canvas.png",
+      "images": [
+        "/3D Products/Kalasham Kumkum Box/Centered Kalasham on White Canvas.png",
+        "/3D Products/Kalasham Kumkum Box/Kalasham Kumkum Box Size Guide.png",
+        "/3D Products/Kalasham Kumkum Box/Kalasham Kumkum Box twist-open guide.png",
+        "/3D Products/Kalasham Kumkum Box/Miniature Gold Kalasham with Detached Lid.png",
+        "/3D Products/Kalasham Kumkum Box/Miniature Gold Kalasham with Kolam.png",
+        "/3D Products/Kalasham Kumkum Box/Small Gold-Embossed Box in Hand.png"
+      ],
+      "videos": [
+        "/3D Products/Kalasham Kumkum Box/Kalasham_Festive_Reel.mp4",
+        "/3D Products/Kalasham Kumkum Box/Kalasham_Website_Launch.mp4"
+      ],
       "is3DProduct": true
     },
     {

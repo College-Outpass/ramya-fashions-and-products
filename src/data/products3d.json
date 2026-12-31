@@ -102,5 +102,31 @@
       "Luminous silk-gold ceremonial finish",
       "Ideal for Ganesh Chaturthi, housewarmings & bulk gifting"
     ]
+  },
+  "Kalasham Kumkum Box": {
+    "id": "kalasham-kumkum-box",
+    "code": "3DP-05",
+    "name": "Kalasham Kumkum Box",
+    "shortName": "Kalasham Box",
+    "badge": "New Launch · Festive Return Gift",
+    "tag": "3D Printed · Pooja Decor",
+    "mrp": 249,
+    "offerPrice": 80,
+    "stock": 50,
+    "material": "Silk-Gold, Green & Brown 3D Filament",
+    "dimensions": {
+      "height": "6.3",
+      "width": "5.2",
+      "depth": "3.2 cm opening",
+      "weight": "Update via .bat"
+    },
+    "shortDescription": "Miniature silk-gold Kalasham pot with sculpted mango leaves, textured coconut lid & twist-open screw threads for storing kumkum or haldi.",
+    "description": "Celebrate auspicious traditions with this miniature 3D-printed Kalasham Kumkum Box. Crafted in luminous silk-gold with delicate embossed motifs, it features a vibrant green mango-leaf crown and textured brown coconut top. Simply twist the gold rim to open the smooth screw-threaded lid and store kumkum, haldi (pasupu), or akshata securely. Compact, reusable, and perfect for Varalakshmi Vratham, housewarmings, weddings, Navratri, and tambulam return gifts.",
+    "highlights": [
+      "Twist-to-open screw-thread lid keeps kumkum secure",
+      "Lustrous silk-gold pot with green leaves & coconut crown",
+      "Compact miniature size (6.3 cm H × 5.2 cm W, 3.2 cm opening)",
+      "Ideal for weddings, poojas, festivals & bulk return gifts"
+    ]
   }
 }
