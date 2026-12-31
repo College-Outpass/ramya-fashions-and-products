@@ -81,6 +81,7 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
   const [cloudSources, setCloudSources] = useState([])
   const [cloudDevices, setCloudDevices] = useState([])
   const [cloudCities, setCloudCities] = useState([])
+  const [cloudDailyViews, setCloudDailyViews] = useState([])
   const [uniqueVisitors, setUniqueVisitors] = useState(0)
   const [cloudRecent, setCloudRecent] = useState([])
   const [orders, setOrders] = useState([])
@@ -182,6 +183,7 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
           if (Array.isArray(aData.sources)) setCloudSources(aData.sources)
           if (Array.isArray(aData.devices)) setCloudDevices(aData.devices)
           if (Array.isArray(aData.cities)) setCloudCities(aData.cities)
+          if (Array.isArray(aData.dailyViews)) setCloudDailyViews(aData.dailyViews)
           if (Number.isFinite(aData.summary.uniqueVisitors)) {
             setUniqueVisitors(aData.summary.uniqueVisitors)
           }
@@ -622,6 +624,7 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
     setCloudSources([])
     setCloudDevices([])
     setCloudCities([])
+    setCloudDailyViews([])
     setCloudRecent([])
     setUniqueVisitors(0)
 
@@ -865,6 +868,111 @@ export default function AdminDashboardModal({ isOpen, onClose, stockMap = {}, on
                         </div>
                       )
                     })}
+                  </div>
+
+                  {/* Daily Organic vs Paid Views (Last 14 Days) */}
+                  <div className="rounded-3xl border border-zari/30 bg-ivory-pure p-5 shadow-sm">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <h3 className="flex items-center gap-2 font-display text-lg font-bold text-espresso">
+                          <TrendingUp className="h-4 w-4 text-emerald-silk" />
+                          Daily Views — Organic vs Paid Ads (Last 14 Days)
+                        </h3>
+                        <p className="mt-0.5 text-[11px] text-espresso-muted">
+                          IST daily breakdown. Paid ad clicks with <code>gclid</code> /{' '}
+                          <code>utm_medium=cpc</code> are separated into Paid Ads so you can track
+                          pure organic &amp; free Google views.
+                        </p>
+                      </div>
+                      {cloudDailyViews.length > 0 && (() => {
+                        const today = cloudDailyViews[0]
+                        return (
+                          <div className="flex flex-wrap gap-2 text-[11px] font-bold">
+                            <span className="rounded-full bg-espresso px-3 py-1 text-ivory-pure">
+                              Latest ({today.label}): {today.total} views
+                            </span>
+                            <span className="rounded-full bg-emerald-soft px-3 py-1 text-emerald-silk">
+                              Organic: {today.organic}
+                            </span>
+                            <span className="rounded-full bg-amber-100 px-3 py-1 text-amber-900">
+                              Google Free: {today.googleOrganic}
+                            </span>
+                            <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-700">
+                              Paid Ads: {today.paidAds}
+                            </span>
+                          </div>
+                        )
+                      })()}
+                    </div>
+
+                    {cloudDailyViews.length === 0 ? (
+                      <p className="mt-4 text-xs text-espresso-muted">
+                        Day-by-day organic vs paid views will appear here once cloud analytics loads.
+                      </p>
+                    ) : (
+                      <div className="mt-4 overflow-x-auto">
+                        <table className="w-full min-w-[520px] text-left text-xs">
+                          <thead>
+                            <tr className="border-b border-espresso/10 text-[10px] font-bold uppercase tracking-wider text-espresso-muted">
+                              <th className="py-2 pr-3">Date</th>
+                              <th className="w-2/5 py-2 pr-3">Traffic Mix</th>
+                              <th className="py-2 pr-3 text-right">Total</th>
+                              <th className="py-2 pr-3 text-right text-emerald-silk">Organic</th>
+                              <th className="py-2 pr-3 text-right text-zari-deep">Google Free</th>
+                              <th className="py-2 pr-3 text-right text-slate-600">Paid Ads</th>
+                              <th className="py-2 text-right">Unique</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-espresso/8">
+                            {(() => {
+                              const maxDay = Math.max(1, ...cloudDailyViews.map((d) => d.total))
+                              return cloudDailyViews.map((d) => {
+                                const orgPct = Math.round((d.organic / maxDay) * 100)
+                                const paidPct = Math.round((d.paidAds / maxDay) * 100)
+                                return (
+                                  <tr key={d.date} className="hover:bg-ivory-warm/50">
+                                    <td className="py-2.5 pr-3 font-bold text-espresso">{d.label}</td>
+                                    <td className="py-2.5 pr-3">
+                                      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-ivory-warm">
+                                        {orgPct > 0 && (
+                                          <div
+                                            className="h-full bg-emerald-silk"
+                                            style={{ width: `${orgPct}%` }}
+                                            title={`Organic: ${d.organic}`}
+                                          />
+                                        )}
+                                        {paidPct > 0 && (
+                                          <div
+                                            className="h-full bg-slate-400"
+                                            style={{ width: `${paidPct}%` }}
+                                            title={`Paid Ads: ${d.paidAds}`}
+                                          />
+                                        )}
+                                      </div>
+                                    </td>
+                                    <td className="price-num py-2.5 pr-3 text-right font-bold text-espresso">
+                                      {d.total}
+                                    </td>
+                                    <td className="price-num py-2.5 pr-3 text-right font-bold text-emerald-silk">
+                                      {d.organic}
+                                    </td>
+                                    <td className="price-num py-2.5 pr-3 text-right font-bold text-zari-deep">
+                                      {d.googleOrganic}
+                                    </td>
+                                    <td className="price-num py-2.5 pr-3 text-right font-semibold text-slate-600">
+                                      {d.paidAds}
+                                    </td>
+                                    <td className="price-num py-2.5 text-right text-espresso-muted">
+                                      {d.uniqueVisitors}
+                                    </td>
+                                  </tr>
+                                )
+                              })
+                            })()}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
                   </div>
 
                   {/* Source, Device & City Breakdown */}

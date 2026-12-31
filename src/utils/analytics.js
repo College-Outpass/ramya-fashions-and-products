@@ -45,7 +45,18 @@ function detectSource() {
   try {
     const params = new URLSearchParams(window.location.search)
     const utm = (params.get('utm_source') || '').toLowerCase()
+    const medium = (params.get('utm_medium') || '').toLowerCase()
+    const hasGoogleAd =
+      params.has('gclid') ||
+      params.has('gbraid') ||
+      params.has('wbraid') ||
+      (utm.includes('google') && /cpc|ppc|paid|ad|shopping/.test(medium))
+    const hasMetaAd =
+      (utm.includes('fb') || utm.includes('facebook') || utm.includes('insta') || utm.includes('meta') || params.has('fbclid')) &&
+      /cpc|ppc|paid|ad/.test(medium)
     const ref = (document.referrer || '').toLowerCase()
+    if (hasGoogleAd) return 'Google Ads'
+    if (hasMetaAd) return 'Meta Ads'
     if (utm.includes('insta') || ref.includes('instagram.com') || ref.includes('l.instagram')) return 'Instagram'
     if (utm.includes('wa') || utm.includes('whatsapp') || ref.includes('whatsapp')) return 'WhatsApp'
     if (utm.includes('fb') || utm.includes('facebook') || ref.includes('facebook.com')) return 'Facebook'

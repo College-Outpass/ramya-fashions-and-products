@@ -44,11 +44,15 @@ function parseCuratedFromSareesJs() {
       const imgMatch = chunk.match(/image:\s*`\$\{(SOFT_SILK_DIR|FANCY_SILK_DIR)\}\/([^`]+)`/)
       const desc = chunk.match(/description:\s*\n?\s*'([^']+)'/)?.[1]
       const stock = Number(chunk.match(/stock:\s*(\d+)/)?.[1] || 10)
+      const borderFamily = chunk.match(/borderFamily:\s*'([^']+)'/)?.[1] || ''
+      const badge = chunk.match(/badge:\s*'([^']+)'/)?.[1] || ''
       if (!code || !name || !imgMatch) continue
       items.push({
         code,
         name,
         collectionName,
+        borderFamily,
+        badge,
         mrp,
         offerPrice,
         stock,
@@ -104,10 +108,46 @@ function main() {
         : 'Apparel &amp; Accessories &gt; Clothing &gt; Traditional &amp; Ceremonial Clothing &gt; Saris &amp; Lehengas'
       const shippingPrice = is3D ? '50.00 INR' : '100.00 INR'
 
+      // Rich SEO description + official Google Merchant attributes for higher organic Shopping ranking
+      let richDesc = String(p.description || p.shortDescription || title).trim()
+      let extraAttrs = ''
+
+      if (is3D) {
+        const mat = p.material ? ` Material: ${p.material}.` : ''
+        const useCase =
+          ' Ideal for pooja mandirs, weddings, housewarmings, festivals & bulk return gifts. Pan-India shipping: ₹50 (1–3 pcs), ₹100 (4–8 pcs), ₹150 (9–20 pcs), Free (21+ pcs). Minimum order 4 pieces.'
+        richDesc = `${richDesc}${mat}${useCase}`.slice(0, 4900)
+        if (p.material) {
+          extraAttrs += `\n      <g:material>${escXml(p.material)}</g:material>`
+        }
+      } else {
+        const colorName = String(p.name || '')
+          .replace(/\s*&\s*/g, ' / ')
+          .slice(0, 95)
+        const borderInfo = p.borderFamily ? ` Features ${p.borderFamily.toLowerCase()} contrast styling.` : ''
+        const lowerCol = String(p.collectionName || '').toLowerCase()
+        const materialLabel = lowerCol.includes('pattu')
+          ? 'Kubera Pattu Silk & Gold Zari'
+          : lowerCol.includes('semi')
+            ? 'Semi Soft Silk & Zari'
+            : lowerCol.includes('fancy')
+              ? 'Kubera Silk Fancy & Gold Zari'
+              : 'Soft Silk & Gold Zari'
+        const patternLabel = lowerCol.includes('semi') ? 'Kolam Butta Zari Woven' : 'Zari Woven Putta'
+        richDesc = `${richDesc}${borderInfo} Collection: ${p.collectionName} (SKU: ${p.code}). Fabric: ${materialLabel}. Saree length: 5.5 meters plus 0.8 meter matching unstitched blouse piece (total 6.3m). Occasion: Weddings, festivals, traditional poojas, party wear & gifting. Wash care: Gentle dry clean recommended. Inclusive of all taxes — fast Pan-India delivery in 5–7 working days direct from Ramya Fashions and Products.`.slice(0, 4900)
+
+        extraAttrs += `\n      <g:color>${escXml(colorName)}</g:color>`
+        extraAttrs += `\n      <g:material>${escXml(materialLabel)}</g:material>`
+        extraAttrs += `\n      <g:pattern>${escXml(patternLabel)}</g:pattern>`
+        extraAttrs += `\n      <g:size>Free Size (5.5m + 0.8m Blouse)</g:size>`
+        extraAttrs += `\n      <g:gender>female</g:gender>`
+        extraAttrs += `\n      <g:age_group>adult</g:age_group>`
+      }
+
       return `    <item>
       <g:id>${escXml(p.code)}</g:id>
       <g:title>${escXml(title)}</g:title>
-      <g:description>${escXml(p.description || p.shortDescription || title)}</g:description>
+      <g:description>${escXml(richDesc)}</g:description>
       <g:link>${escXml(link)}</g:link>
       <g:image_link>${escXml(imgUrl)}</g:image_link>${extraImgs}
       <g:brand>Ramya Fashions and Products</g:brand>
@@ -117,7 +157,7 @@ function main() {
         hasSale ? `\n      <g:sale_price>${priceStr}</g:sale_price>` : ''
       }
       <g:google_product_category>${googleCat}</g:google_product_category>
-      <g:product_type>${escXml(p.collectionName)}</g:product_type>
+      <g:product_type>${escXml(p.collectionName)}</g:product_type>${extraAttrs}
       <g:identifier_exists>false</g:identifier_exists>
       <g:shipping>
         <g:country>IN</g:country>

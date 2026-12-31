@@ -104,7 +104,7 @@ export default async function handler(req, res) {
         return res.status(401).json({ error: 'Admin authorization required.' })
       }
       const r = await fetch(
-        `${supabaseUrl}/rest/v1/analytics_events?select=event_type,saree_code,saree_name,session_id,created_at&order=created_at.desc&limit=1000`,
+        `${supabaseUrl}/rest/v1/analytics_events?select=event_type,saree_code,saree_name,session_id,created_at&order=created_at.desc&limit=2000`,
         { headers }
       )
       const rows = await r.json()
@@ -136,6 +136,36 @@ export default async function handler(req, res) {
       const deviceCounts = {}
       const cityCounts = {}
       const recentEvents = []
+      const dailyMap = {}
+
+      const istDateFmt = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      })
+      const istLabelFmt = new Intl.DateTimeFormat('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+      })
+      const ensureDay = (isoTs) => {
+        const d = isoTs ? new Date(isoTs) : new Date()
+        if (Number.isNaN(d.getTime())) return null
+        const key = istDateFmt.format(d)
+        if (!dailyMap[key]) {
+          dailyMap[key] = {
+            date: key,
+            label: istLabelFmt.format(d),
+            total: 0,
+            organic: 0,
+            googleOrganic: 0,
+            paidAds: 0,
+            uniqueSet: new Set(),
+          }
+        }
+        return dailyMap[key]
+      }
 
       if (Array.isArray(rows)) {
         rows.forEach((row, idx) => {
@@ -148,6 +178,22 @@ export default async function handler(req, res) {
             deviceCounts[meta.device] = (deviceCounts[meta.device] || 0) + 1
             if (meta.city) {
               cityCounts[meta.city] = (cityCounts[meta.city] || 0) + 1
+            }
+
+            const dayBucket = ensureDay(row.created_at)
+            if (dayBucket) {
+              dayBucket.total += 1
+              if (meta.sid) dayBucket.uniqueSet.add(meta.sid)
+              const srcLower = String(meta.source || '').toLowerCase()
+              const isPaid = srcLower === 'google ads' || srcLower === 'meta ads'
+              if (isPaid) {
+                dayBucket.paidAds += 1
+              } else {
+                dayBucket.organic += 1
+                if (srcLower === 'google') {
+                  dayBucket.googleOrganic += 1
+                }
+              }
             }
           }
           if (row.event_type === 'product_view') {
@@ -193,6 +239,14 @@ export default async function handler(req, res) {
         .sort((a, b) => b.count - a.count)
         .slice(0, 8)
 
+      const dailyViews = Object.values(dailyMap)
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .slice(0, 14)
+        .map(({ uniqueSet: daySet, ...rest }) => ({
+          ...rest,
+          uniqueVisitors: daySet.size,
+        }))
+
       return res.status(200).json({
         configured: true,
         summary,
@@ -200,6 +254,7 @@ export default async function handler(req, res) {
         sources: toSortedList(sourceCounts),
         devices: toSortedList(deviceCounts),
         cities: toSortedList(cityCounts),
+        dailyViews,
         recentEvents,
       })
     }
