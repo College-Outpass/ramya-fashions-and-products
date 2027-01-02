@@ -702,9 +702,11 @@ export default function App() {
             </h1>
 
             <p className="mt-5 max-w-lg text-base leading-relaxed text-espresso-muted md:text-lg">
-              Direct manufacturer <strong className="text-espresso">Kubera Soft Silk, Fancy, Pattu &amp; Semi Soft Silk Sarees</strong> starting at{' '}
-              <strong className="text-espresso">₹899 (incl. GST)</strong> — plus 3D printed devotional return gifts. Find the shade that feels uniquely{' '}
-              <strong className="text-espresso">yours.</strong>
+              <strong className="text-espresso">Ramya Fashions</strong> brings together heritage{' '}
+              <strong className="text-espresso">Kubera Soft Silk, Pattu, Fancy &amp; Semi Soft Silk Sarees</strong>,
+              chosen for their pure finish and effortless drape, along with thoughtfully crafted{' '}
+              <strong className="text-espresso">3D printed pooja &amp; return gifts</strong>. Find the shade that
+              feels uniquely <strong className="text-espresso">yours.</strong>
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
