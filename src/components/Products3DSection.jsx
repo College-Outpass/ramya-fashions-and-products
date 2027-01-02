@@ -162,8 +162,8 @@ export default function Products3DSection({
           </div>
         </div>
 
-        {/* Mobile horizontal swipe controls (matching Saree Categories) */}
-        <div className="mt-8 flex items-center justify-end gap-2 md:hidden">
+        {/* Horizontal swipe/scroll controls on all screens (matching Saree Categories) */}
+        <div className="mt-8 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => scrollByCard(-1)}
@@ -184,12 +184,12 @@ export default function Products3DSection({
           </button>
         </div>
 
-        {/* Horizontal swipe rail on mobile; 2/4-column grid on tablet/desktop */}
+        {/* Horizontal scroll carousel across mobile, tablet & desktop (matching Saree Categories) */}
         <div
           ref={railRef}
           onScroll={syncScrollState}
           style={{ touchAction: 'pan-x pan-y', WebkitOverflowScrolling: 'touch' }}
-          className="mt-3 flex cursor-grab gap-4 overflow-x-auto px-1 pb-4 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mt-10 md:grid md:cursor-default md:grid-cols-2 md:gap-6 md:overflow-visible md:px-0 md:pb-0 md:pt-0 lg:grid-cols-4"
+          className="mt-3 flex cursor-grab gap-4 overflow-x-auto px-1 pb-4 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:snap-x md:snap-proximity md:gap-6 md:overscroll-contain"
         >
           {PRODUCTS_3D.map((product) => {
             const discount = getDiscountPct(product.mrp, product.offerPrice)
@@ -198,7 +198,7 @@ export default function Products3DSection({
             return (
               <article
                 key={product.id}
-                className="group flex w-[76vw] shrink-0 flex-col overflow-hidden rounded-[1.8rem] border border-zari/30 bg-ivory-pure shadow-lg shadow-espresso/6 transition duration-300 hover:-translate-y-1 hover:border-zari/70 hover:shadow-xl md:w-auto"
+                className="group flex w-[76vw] shrink-0 flex-col overflow-hidden rounded-[1.8rem] border border-zari/30 bg-ivory-pure shadow-lg shadow-espresso/6 transition duration-300 hover:-translate-y-1 hover:border-zari/70 hover:shadow-xl sm:w-[280px] md:w-[278px] md:snap-start"
               >
                 {/* Media Frame */}
                 <button
@@ -300,8 +300,8 @@ export default function Products3DSection({
           })}
         </div>
 
-        {/* Mobile horizontal scroll progress track (matching Saree Categories) */}
-        <div className="mx-auto mt-1 flex max-w-xs items-center gap-2 md:hidden">
+        {/* Horizontal scroll progress track on all screens (matching Saree Categories) */}
+        <div className="mx-auto mt-2 flex max-w-xs items-center gap-2">
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-espresso/10">
             <div
               className="h-full rounded-full bg-gradient-to-r from-emerald-silk to-zari transition-all duration-200"
